@@ -16,6 +16,7 @@ struct vetor2d
 // INTERFACES
 double distDoisPontos(vetor2d, vetor2d);        // retorna a distancia de dois pontos
 vetor2d vetorDeDeslocamento(vetor2d, vetor2d);  // retorna o valor de deslocamente entre dois pontos
+void imprimirVetor(vetor2d);                    // imprime o vetor
 
 
 // IMPLEMENTAÇÃO
@@ -32,7 +33,8 @@ int main() {
     std::cout << test << "\n\n";
 
     vTest = vetorDeDeslocamento(parOrdenadoB, parOrdenadoA);
-    std::cout << vTest;
+    
+    imprimirVetor(vTest);
 
     return 0;
 }
@@ -41,8 +43,8 @@ int main() {
 vetor2d vetorDeDeslocamento(vetor2d v1, vetor2d v2) {
     
     vetor2d v3;
-    v3.componenteX = v1.componenteX - v2.componenteX;
-    v3.componenteY = v1.componenteY - v2.componenteY;
+    v3.componenteX = v2.componenteX - v1.componenteX;
+    v3.componenteY = v2.componenteY - v1.componenteY;
     
     return v3;
 }
@@ -56,4 +58,11 @@ double distDoisPontos(vetor2d v1, vetor2d v2) {
         deslocamento.componenteX * deslocamento.componenteX +
         deslocamento.componenteY * deslocamento.componenteY
     );
+}
+
+// imprime um vetor
+void imprimirVetor(vetor2d v) {
+
+    std::cout << '(' << v.componenteX << ',';
+    std::cout << v.componenteY << ')';
 }
