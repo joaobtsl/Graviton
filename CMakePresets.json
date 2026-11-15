@@ -1,0 +1,72 @@
+{
+    "version": 3,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 21,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "gcc-debug",
+            "displayName": "Debug - GCC",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/cmake-build-debug-gcc",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "g++"
+            }
+        },
+        {
+            "name": "gcc-release",
+            "displayName": "Release - GCC",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/cmake-build-release-gcc",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_CXX_COMPILER": "g++"
+            }
+        },
+        {
+            "name": "msvc-debug",
+            "displayName": "Debug - MSVC",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/cmake-build-debug-msvc",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "cl"
+            }
+        },
+        {
+            "name": "msvc-release",
+            "displayName": "Release - MSVC",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/cmake-build-release-msvc",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_CXX_COMPILER": "cl"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "gcc-debug",
+            "configurePreset": "gcc-debug",
+            "jobs": 22
+        },
+        {
+            "name": "gcc-release",
+            "configurePreset": "gcc-release",
+            "jobs": 22
+        },
+        {
+            "name": "msvc-debug",
+            "configurePreset": "msvc-debug",
+            "jobs": 22
+        },
+        {
+            "name": "msvc-release",
+            "configurePreset": "msvc-release",
+            "jobs": 22
+        }
+    ]
+}
