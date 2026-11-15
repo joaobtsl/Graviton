@@ -4,6 +4,8 @@
 #include <cmath>
 #include <iostream>
 
+constexpr double G = 6.67430e-11;
+
 struct Vector2 {
     double x;
     double y;
@@ -21,13 +23,14 @@ double distance(Vector2, Vector2);
 void print_vector(Vector2);
 Vector2 unit_vector(Vector2);
 Vector2 gravitational_force(Body, Body);
+Vector2 gravitational_acceleration(Body, Body);
 
 int main() {
     Vector2 point_a{0.0, 1.0};
     Vector2 point_b{1.0, 0.0};
 
-    // Body body_a{};
-    // Body body_b{};
+    Body body_a{10.0, {0.0, 0.0}, {0.0, 0.0}};
+    Body body_b{1000.0, {10.0, 0.0}, {0.0, 0.0}};
 
     Vector2 example = displacement_vector(point_a, point_b);
     print_vector(example);
@@ -39,10 +42,13 @@ int main() {
     std::cout << point_distance << "\n\n";
 
     Vector2 norm = unit_vector(point_a);
-    print_vector(point_a);
+    print_vector(norm);
 
+    Vector2 force = gravitational_force(body_b, body_a);
+    print_vector(force);
 
-
+    Vector2 acceleration = gravitational_acceleration(body_b, body_a);
+    print_vector(acceleration);
 
     return 0;
 }
@@ -87,20 +93,49 @@ Vector2 unit_vector (Vector2 vector) {
 }
 
 
-// returns the force applied by B on A
+// returns the gravitational force exerted by B on A
+/*
+    - caluculamos a distancia pelo vetor de deslocamento
+    - calculamos a intensidade pela fórmula da Lei de Gravitacao
+    - normalizamos o deslocamente para descobrir o sentido
+    - combinamos os dois para obter a forca vetorial em ambas as coordenadas
+*/
 Vector2 gravitational_force(Body body_a, Body body_b) {
-    
     Vector2 displacement = displacement_vector(body_a.position, body_b.position);
-    double distance = magnitude(displacement);
-    Vector2 unitVec = unit_vector(displacement);
+    double separation = magnitude(displacement);
+    double intensity = 0;
+    
+    if (separation != 0) {
+        intensity = G * body_a.mass * body_b.mass / (separation * separation);
+    }
 
-    Vector2 gravForce;
-    gravForce.x = unitVec.x * intensity;
-    gravForce.y = unitVec.y * intensity;
+    Vector2 direction = unit_vector(displacement);
 
-    return gravForce;
+    Vector2 force{0.0, 0.0};
+    force.x = direction.x * intensity;
+    force.y = direction.y * intensity;
+
+    return force;
 }
 
+// returns the acceleration vector of A caused by B
+/*
+    - calcular a força gravitacional exercida por B em A
+    - dividir nos componentes x e y
+    - calcular a acelerecao em x e y
+*/
+Vector2 gravitational_acceleration(Body body_a, Body body_b) {
+    Vector2 force = gravitational_force(body_a, body_b);
+    
+    Vector2 acceleration{0.0, 0.0};
+
+    if (body_a.mass > 0) {
+        acceleration.x = force.x / body_a.mass;
+        acceleration.y = force.y / body_a.mass;
+    }
+
+    return acceleration;
+}
 
 
 void print_vector(Vector2 vector) {
