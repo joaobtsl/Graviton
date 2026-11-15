@@ -1,505 +1,418 @@
-# Graviton — Software Project Specification
+# Graviton — Especificação do Projeto de Software
 
-**Repository:** `graviton.cpp`  
-**Document:** Software Project Specification (SPS)  
-**Version:** 0.1.0  
-**Status:** Draft / Baseline for initial implementation  
-**Date:** 2026-08-17  
-**Language:** C++20  
-
----
-
-## 1. Purpose
-
-This document defines the problem, scope, requirements, technical constraints, physical model, architectural direction, development sequence, and acceptance criteria for **Graviton**.
-
-Graviton is a personal two-dimensional gravitational simulation laboratory. Its primary purpose is to make gravitational behavior observable and manipulable while also serving as a progressively more sophisticated software-engineering project.
-
-This specification is the authoritative description of **what the project is intended to become**. Implementation details may evolve, but changes that alter the intended behavior or scope should be reflected here.
+**Repositório:** `joaobtsl/Graviton`  
+**Documento:** Especificação do Projeto de Software  
+**Versão:** 0.2.0  
+**Estado:** Em desenvolvimento — referência para implementação  
+**Atualização:** 15/11/2026  
+**Linguagem:** C++20
 
 ---
 
-## 2. Problem Statement
+## 1. Objetivo
 
-Gravity is simple to express mathematically for two point masses but becomes substantially harder to reason about intuitively when multiple moving bodies interact over time.
+Este documento estabelece o escopo, os requisitos, as restrições técnicas, o modelo físico, as diretrizes de arquitetura, as etapas de desenvolvimento e os critérios de verificação do **Graviton**.
 
-The project shall provide a simulation environment in which a user can define bodies and initial conditions, evolve the system under Newtonian gravity, observe phenomena such as orbits and collisions, and later vary physical and numerical models to compare their effects.
+O Graviton é um laboratório de simulação gravitacional bidimensional. Seu objetivo é permitir a observação e a experimentação de fenômenos gravitacionais, além de servir como projeto de aprendizado e aplicação de C++, métodos numéricos e engenharia de software.
 
-The project is intended to answer questions experimentally: change an initial condition, enable or disable an effect, alter a parameter or numerical method, run the system, and inspect the result.
+A especificação define o comportamento esperado do projeto. Detalhes de implementação podem evoluir, desde que as mudanças relevantes de escopo, comportamento e premissas sejam registradas neste documento.
 
----
+## 2. Problema
 
-## 3. Project Vision
+A interação gravitacional entre dois corpos é simples de descrever matematicamente, mas sistemas com vários corpos em movimento tornam a análise intuitiva e a previsão de comportamento mais difíceis.
 
-Graviton shall evolve according to the following order of priorities:
+O Graviton deverá permitir definir corpos e condições iniciais, evoluir o sistema sob gravitação newtoniana e examinar resultados como trajetórias, órbitas e colisões.
 
-> **Correct → measurable → visual → flexible → fast**
+Em etapas posteriores, o usuário poderá variar parâmetros físicos e métodos numéricos para comparar seus efeitos. O objetivo não é apenas produzir uma animação, mas disponibilizar um ambiente de experimentação.
 
-The first implementation shall favor a small, concrete, understandable core. Abstractions shall be introduced only when a second real implementation or use case makes the abstraction useful.
+## 3. Diretriz de desenvolvimento
 
-The simulator shall ultimately behave as a **customizable gravitational laboratory**, not merely as a fixed animation.
+A ordem de prioridades do projeto é:
 
----
+**Correção → Mensuração → Visualização → Flexibilidade → Desempenho**
 
-## 4. Scope
+A implementação começa com um núcleo físico pequeno, verificável e independente de interface gráfica. Novas abstrações e otimizações serão introduzidas quando houver necessidade concreta, não apenas por antecipação de funcionalidades futuras.
 
-### 4.1 In scope
+## 4. Escopo
 
-The intended project scope includes:
+### 4.1. Funcionalidades previstas
 
-- two-dimensional simulation;
-- Newtonian gravity;
-- N-body interaction;
-- orbital motion as an emergent result of initial conditions;
-- bodies with mass and radius;
-- collisions;
-- perfectly inelastic merging of colliding bodies;
-- system center-of-mass calculation;
-- trajectory/history visualization;
-- configurable gravitational softening;
-- fixed bodies;
-- optional external gravity;
-- procedural body/scenario generation at a later stage;
-- configurable physical effects and parameters;
-- support for more than one numerical integration method after the initial implementation;
-- graphical visualization after the core is functional;
-- later numerical/performance experiments using `float`, SIMD, and multithreading.
+O escopo do projeto inclui:
 
-### 4.2 Explicitly outside the initial scope
+- simulação em duas dimensões;
+- gravitação newtoniana e interação entre N corpos;
+- movimento orbital resultante das condições iniciais;
+- corpos com massa, raio, posição e velocidade;
+- detecção de colisões e fusão perfeitamente inelástica;
+- cálculo do centro de massa do sistema;
+- armazenamento de histórico de posições para trajetórias;
+- suavização gravitacional (*softening*) configurável;
+- corpos fixos que continuam exercendo gravidade;
+- influência gravitacional externa opcional;
+- geração procedural de cenários em etapa posterior;
+- configuração de parâmetros e efeitos físicos;
+- comparação entre métodos de integração numérica;
+- visualização gráfica após a implementação do núcleo;
+- experimentos posteriores com `float`, SIMD e multithreading.
 
-The following are not goals of the initial project:
+### 4.2. Fora do escopo inicial
 
-- three-dimensional simulation;
-- general or special relativity;
-- fluid simulation;
-- deformable bodies;
-- realistic fragmentation;
-- atmospheres;
-- electromagnetic interaction;
-- high-fidelity astrophysical production simulation.
+Não fazem parte do escopo inicial:
 
-These exclusions prevent the project from expanding before the Newtonian 2D core is understood and verified.
+- simulação tridimensional;
+- relatividade geral ou especial;
+- fluidos, atmosferas e eletromagnetismo;
+- deformação de corpos e fragmentação realista;
+- simulação astrofísica de alta fidelidade.
 
----
+Essas limitações são deliberadas: o núcleo newtoniano bidimensional deve estar correto e compreendido antes de qualquer ampliação física.
 
-## 5. Definitions
+## 5. Definições
 
-| Term | Meaning in this project |
+| Termo | Definição no projeto |
 |---|---|
-| Body | Simulated object with at least mass, radius, position and velocity. |
-| N-body | System in which multiple bodies mutually interact gravitationally. |
-| Fixed body | Body that exerts gravity but whose state is not changed by simulated forces. |
-| Integrator | Numerical method used to advance position and velocity through time. |
-| Softening | Modification of short-distance gravitational behavior used to avoid singular or excessively large forces at very small separations. |
-| Merge | Perfectly inelastic collision in which two colliding bodies become one body. |
-| External gravity | Gravitational influence not produced by the ordinary simulated body-to-body interactions. |
-| Core | Physics and simulation code that must not depend on the graphical interface. |
+| Corpo | Entidade simulada com massa, raio, posição e velocidade. |
+| N corpos | Sistema de múltiplos corpos com interações gravitacionais mútuas. |
+| Corpo fixo | Corpo que exerce gravidade, mas não tem seu estado alterado pelas forças simuladas. |
+| Integrador | Método numérico utilizado para atualizar o estado dos corpos ao longo do tempo. |
+| Softening | Modificação do cálculo gravitacional em pequenas distâncias para atenuar singularidades ou acelerações extremas. |
+| Fusão | Colisão perfeitamente inelástica na qual dois corpos passam a formar um só. |
+| Núcleo | Código de física e simulação, independente da interface gráfica. |
 
----
+## 6. Requisitos funcionais
 
-## 6. Functional Requirements
+Os identificadores abaixo serão mantidos para permitir a associação entre implementação, documentação e testes.
 
-Requirements are identified so that implementation and tests can refer to them unambiguously.
+**FR-001 — Estado bidimensional**  
+Representar posição, velocidade e aceleração em duas dimensões.
 
-### FR-001 — Two-dimensional state
+**FR-002 — Propriedades dos corpos**  
+Representar, no mínimo, massa, raio, posição, velocidade, estado necessário à atualização do movimento e condição de corpo fixo ou móvel.
 
-The simulator shall represent the position, velocity and acceleration of a body in two spatial dimensions.
+**FR-003 — Simulação de N corpos**  
+Suportar uma quantidade arbitrária de corpos ativos, limitada pelos recursos computacionais disponíveis.
 
-### FR-002 — Body properties
+**FR-004 — Gravitação newtoniana**  
+Calcular a aceleração gravitacional resultante das contribuições dos demais corpos aplicáveis a cada corpo móvel.
 
-A simulated body shall support, at minimum:
+**FR-005 — Evolução temporal**  
+Atualizar o estado físico do sistema em passos discretos de tempo, por meio de integração numérica.
 
-- mass;
-- radius;
-- position;
-- velocity;
-- simulation state required to update its motion;
-- fixed/non-fixed behavior.
+**FR-006 — Integração de Euler**  
+Implementar Euler como primeiro método de integração. Sua escolha é didática e não impede a adoção posterior de métodos mais adequados.
 
-### FR-003 — N-body simulation
+**FR-007 — Corpos fixos**  
+Permitir que um corpo exerça gravidade sem se deslocar em resposta às forças simuladas.
 
-The simulator shall support a system containing an arbitrary number of active bodies within the limits of available memory and processing capacity.
+**FR-008 — Detecção de colisões**  
+Detectar colisões a partir das posições e dos raios físicos dos corpos.
 
-### FR-004 — Newtonian mutual gravity
+**FR-009 — Fusão perfeitamente inelástica**  
+Permitir a substituição de dois corpos em colisão por um único corpo, conservando a massa total e o momento linear, dentro dos limites do erro de ponto flutuante.
 
-Each non-fixed body shall be able to receive gravitational acceleration resulting from the other gravity-producing bodies in the system.
+**FR-010 — Centro de massa**  
+Calcular o centro de massa dos corpos do sistema.
 
-### FR-005 — Time evolution
+**FR-011 — Histórico de trajetórias**  
+Manter dados históricos de posição suficientes para permitir a visualização posterior de trajetórias.
 
-The simulator shall advance the physical state in discrete time steps using a numerical integration method.
+**FR-012 — Softening gravitacional**  
+Permitir configurar e desativar a suavização gravitacional, de modo que diferentes comportamentos possam ser comparados.
 
-### FR-006 — Euler integration
+**FR-013 — Gravidade externa**  
+Permitir, em uma etapa posterior, a aplicação opcional de influências gravitacionais externas às interações usuais entre os corpos.
 
-The first complete implementation shall include the Euler method as the initial integrator.
+**FR-014 — Geração procedural**  
+Permitir, em uma etapa posterior, a geração procedural de corpos ou condições iniciais.
 
-Euler is intentionally the starting point rather than the permanent numerical-method requirement.
+**FR-015 — Efeitos configuráveis**  
+Permitir ativar ou desativar efeitos físicos suportados quando isso fizer sentido para a experimentação.
 
-### FR-007 — Fixed bodies
+**FR-016 — Parâmetros configuráveis**  
+Permitir alterar parâmetros relevantes da simulação sem modificar o código-fonte do núcleo físico.
 
-A fixed body shall be able to exert gravitational influence while remaining stationary under the simulated forces.
+**FR-017 — Modelos numéricos substituíveis**  
+Quando houver mais de uma implementação concreta, permitir a seleção e a comparação de integradores e, quando apropriado, de outros modelos físicos.
 
-### FR-008 — Collision detection
+## 7. Requisitos não funcionais
 
-The simulator shall detect collision between bodies using their physical radius representation.
+**NFR-001 — Padrão da linguagem**  
+Utilizar C++20, exigido pelo sistema de build.
 
-### FR-009 — Perfectly inelastic merging
+**NFR-002 — Unidades físicas**  
+Utilizar internamente o Sistema Internacional de Unidades (SI), incluindo metros, quilogramas e segundos. Conversões para exibição poderão ser feitas em uma camada de apresentação.
 
-The simulator shall support collision handling in which colliding bodies merge into a single body.
+**NFR-003 — Precisão principal**  
+Utilizar `double` como tipo principal de ponto flutuante.
 
-The merge shall preserve total mass and linear momentum of the merged bodies, subject to floating-point error.
+**NFR-004 — Experimentos com precisão reduzida**  
+Permitir, futuramente, a comparação experimental com `float`, avaliando erro numérico, tempo de execução e memória. `float` não substitui `double` como referência sem justificativa e medição.
 
-### FR-010 — Center of mass
+**NFR-005 — Independência da interface**  
+O núcleo físico deverá funcionar e ser verificável sem interface gráfica.
 
-The simulator shall be able to calculate the center of mass of the simulated system.
+**NFR-006 — Correção antes de otimização**  
+Priorizar comportamento compreensível e verificável nas primeiras etapas.
 
-### FR-011 — Trajectory history
+**NFR-007 — Abstração justificada**  
+Evitar hierarquias e interfaces genéricas criadas apenas para possibilidades futuras. Generalizar quando houver implementações concretas ou duplicação que justifiquem isso.
 
-The simulator shall be able to retain sufficient historical position data to display body trajectories once visualization is implemented.
+**NFR-008 — Evolução de desempenho**  
+Investigar SIMD e multithreading somente após estabelecer a correção do núcleo e identificar gargalos por medição.
 
-### FR-012 — Gravitational softening
+**NFR-009 — Sistema de build**  
+Utilizar CMake com Ninja e manter suporte de compilação a GCC (MinGW-w64) e MSVC no Windows. As configurações compartilhadas contemplam Debug e Release para ambos os compiladores, por meio de `CMakePresets.json`. Arquivos gerados pela compilação não deverão ser versionados.
 
-The simulator shall support a configurable gravitational-softening mechanism.
+**NFR-010 — Política inicial de compilação**  
+Manter avisos de compilação rigorosos para GCC e MSVC. Na configuração de referência, não tratar todos os avisos como erros nem habilitar, por padrão, otimizações como `-ffast-math`, `-march=native` ou LTO. Experimentos futuros com essas opções deverão ser explícitos e avaliados quanto a desempenho, portabilidade e comportamento numérico.
 
-Softening shall be possible to disable so that softened and unsoftened behavior can be compared.
+## 8. Modelo físico
 
-### FR-013 — External gravity
+### 8.1. Gravitação
 
-The simulator shall later support an optional external gravitational influence in addition to ordinary N-body gravity.
+O modelo de referência é a gravitação clássica de Newton. Para dois corpos de massas m₁ e m₂, separados por uma distância r, o módulo da força gravitacional é:
 
-### FR-014 — Procedural generation
+```text
+F = G · m₁ · m₂ / r²
+```
 
-A later version shall support procedural generation of bodies or initial scenarios.
+A força atua na direção da linha que liga os corpos. O cálculo da aceleração resulta da força e da massa do corpo acelerado.
 
-### FR-015 — Configurable effects
+### 8.2. Interação entre N corpos
 
-The mature simulator shall allow supported physical effects to be enabled or disabled when meaningful for experimentation.
+A aceleração de cada corpo móvel deverá considerar as contribuições gravitacionais dos demais corpos aplicáveis. A forma de acumular essas contribuições deverá ser consistente com o integrador utilizado.
 
-### FR-016 — Configurable parameters
+### 8.3. Órbitas
 
-The mature simulator shall allow relevant simulation and physical parameters to be changed without modification of the physics core source code.
+Órbitas não serão efeitos programados separadamente. Elas deverão surgir da gravitação, das condições iniciais e da evolução numérica do sistema.
 
-### FR-017 — Replaceable numerical models
+### 8.4. Colisões e fusão
 
-After more than one real implementation exists, the design shall allow numerical integration methods and other appropriate physical models to be exchanged for comparison.
+Na fusão perfeitamente inelástica:
 
----
+- as massas dos corpos envolvidos são somadas;
+- o momento linear total é conservado;
+- a velocidade final é calculada pela conservação do momento linear.
 
-## 7. Non-Functional Requirements
+A regra para determinar o raio do corpo resultante permanece em aberto e deverá ser documentada antes da conclusão dessa funcionalidade.
 
-### NFR-001 — Language standard
+### 8.5. Softening
 
-The project shall be implemented in **C++20**.
+A suavização gravitacional deverá ser opcional e configurável. Sua equação e seu valor padrão ainda não estão definidos; serão estabelecidos quando a funcionalidade for implementada.
 
-### NFR-002 — Unit system
+## 9. Modelo numérico
 
-Physical quantities shall use the **International System of Units (SI)** internally unless a future presentation layer explicitly converts them for display.
+### 9.1. Tempo
 
-Examples include meters, kilograms and seconds.
+A simulação evolui por passos discretos de duração Δt. O tamanho do passo é um parâmetro da simulação e influencia diretamente o erro numérico e a estabilidade.
 
-### NFR-003 — Primary numeric precision
+### 9.2. Integração inicial
 
-The primary floating-point representation shall be `double`.
+Euler será o primeiro integrador, por permitir compreender diretamente as atualizações de posição e velocidade.
 
-### NFR-004 — Numerical experiment with `float`
+Em etapa posterior, será implementado ao menos um segundo integrador para comparação dos resultados numéricos.
 
-A later implementation or benchmark may provide a `float` variant for explicit comparison of numerical error, execution time and memory use. It shall not replace `double` as the baseline merely for optimization.
+### 9.3. Precisão e comparação
 
-### NFR-005 — Core/UI independence
+`double` será a referência. Experimentos posteriores poderão medir diferenças de precisão, desempenho e memória ao utilizar `float`.
 
-The simulation core shall not depend on the graphical user interface.
+A aparência visual de uma trajetória, isoladamente, não será considerada evidência suficiente de correção numérica.
 
-The physics simulation must be usable and testable before a GUI exists.
+## 10. Diretrizes de arquitetura
 
-### NFR-006 — Correctness before optimization
+As responsabilidades abaixo são **conceituais**. Não exigem uma hierarquia de classes nem uma divisão imediata em diversos arquivos.
 
-Initial development shall prioritize understandable and verifiable behavior over performance optimizations.
+A implementação inicial poderá utilizar `struct`s, funções livres e organização direta do código. Recursos mais elaborados de C++ serão adotados quando contribuírem efetivamente para a clareza, a segurança ou a manutenção.
 
-### NFR-007 — Controlled abstraction
+### 10.1. Vector2
 
-The project shall not introduce an abstraction solely in anticipation of hypothetical future implementations. Generalization should follow concrete duplication or the existence of a second model that requires a common interface.
+Representa grandezas bidimensionais, como posição, deslocamento, velocidade e aceleração. Deverá oferecer as operações vetoriais necessárias ao núcleo.
 
-### NFR-008 — Performance evolution
+### 10.2. Body
 
-SIMD and multithreading are later optimization targets and shall not complicate the first correct implementation.
+Representa o estado físico de um corpo. Sua responsabilidade principal é armazenar esse estado, não controlar sozinho a simulação.
 
----
+### 10.3. Simulação
 
-## 8. Physical Model
+Mantém ou coordena a coleção de corpos e a progressão do tempo simulado.
 
-### 8.1 Baseline model
+### 10.4. Gravitação
 
-The baseline physical model is classical Newtonian gravitation.
+Calcula ou coordena as interações gravitacionais. A implementação inicial poderá ser direta, sem uma hierarquia abstrata de modelos de força.
 
-For two bodies with masses \(m_1\) and \(m_2\) separated by distance \(r\), the magnitude of the gravitational force is:
+### 10.5. Integração numérica
 
-\[
-F = G\frac{m_1m_2}{r^2}
-\]
+Atualiza o estado físico ao longo do tempo. Uma interface comum só deverá ser introduzida quando houver mais de um integrador concreto e isso trouxer benefício real.
 
-The implementation shall apply the force in the direction connecting the bodies and use the resulting acceleration to update their states through the selected integrator.
+### 10.6. Colisões
 
-### 8.2 N-body behavior
+Detecta a sobreposição física e aplica a resposta selecionada, inicialmente a fusão perfeitamente inelástica.
 
-For an N-body system, the gravitational contribution from applicable bodies shall be accumulated for each body before or during the integration step according to the chosen implementation.
+### 10.7. Diagnósticos
 
-### 8.3 Orbits
+Reúne cálculos derivados úteis à análise, como centro de massa e futuras medidas de comportamento numérico.
 
-Orbits are not a separately scripted effect. They shall emerge from Newtonian gravity, appropriate initial positions and velocities, and the behavior of the numerical integrator.
+### 10.8. Histórico
 
-### 8.4 Collisions and merging
+Armazena posições anteriores necessárias à futura visualização de trajetórias. A política de armazenamento será definida quando implementada.
 
-The initial merge model is perfectly inelastic:
+### 10.9. Interface gráfica
 
-- masses are combined;
-- total linear momentum is preserved;
-- the resulting velocity is derived from conservation of momentum.
+Será uma camada separada. Poderá consultar e controlar o núcleo, mas o núcleo não poderá depender dela.
 
-The exact rule used to derive the merged body's radius remains an explicit implementation decision and shall be documented before collision merging is considered complete.
+O framework gráfico ainda não foi escolhido.
 
-### 8.5 Softening
+## 11. Etapas de implementação
 
-Gravitational softening shall be optional and configurable. The exact softening equation and default parameter are intentionally not fixed in this baseline specification; they shall be chosen and documented when the feature is implemented.
+A sequência abaixo descreve entregas progressivas, não uma obrigação de projetar a arquitetura final desde o início.
 
----
+### V0 — Núcleo físico mínimo
 
-## 9. Numerical Model
-
-### 9.1 Time
-
-The simulation advances through discrete time steps of duration \(\Delta t\).
-
-The time step is a simulation parameter and directly influences numerical error and stability.
-
-### 9.2 Initial integrator
-
-Euler integration is the required first implementation because it exposes the mechanics of numerical integration clearly.
-
-The project is expected to gain at least one additional integrator later so its numerical behavior can be compared directly with Euler.
-
-### 9.3 Precision policy
-
-`double` is the reference representation. A future `float` implementation is an experiment, allowing the project to quantify the tradeoff between:
-
-- error;
-- runtime;
-- memory consumption.
-
----
-
-## 10. Architectural Direction
-
-The following items describe **logical responsibilities**, not a mandatory class hierarchy. The first version should stay concrete.
-
-### 10.1 `Vector2`
-
-Represents two-dimensional mathematical quantities such as position, velocity, acceleration and direction.
-
-Expected responsibilities include basic vector arithmetic and magnitude-related operations required by the simulation.
-
-### 10.2 `Body`
-
-Represents the physical state of one simulated body.
-
-The body stores state; the project should avoid making `Body` responsible for the entire simulation algorithm.
-
-### 10.3 Simulation / World
-
-Owns or coordinates the collection of bodies and the progression of simulation time.
-
-### 10.4 Gravity calculation
-
-Contains or coordinates the calculation of Newtonian gravitational interaction.
-
-The first implementation may be a direct concrete implementation rather than an abstract force-model hierarchy.
-
-### 10.5 Integrator
-
-Advances physical state in time.
-
-The first implementation is Euler. A common abstraction becomes justified when a second integrator is actually introduced.
-
-### 10.6 Collision handling
-
-Detects physical overlap and applies the selected collision response, initially perfectly inelastic merging.
-
-### 10.7 Diagnostics
-
-Contains derived information that helps inspect the simulation, such as system center of mass and later measurements used to compare models.
-
-### 10.8 Trajectory recording
-
-Stores historical positions required by later visualization.
-
-### 10.9 Presentation / GUI
-
-Visualization is a separate layer built after the core simulation is functional. It may read and control the core but the core must not depend on it.
-
-No GUI framework is selected by this specification.
-
----
-
-## 11. Initial Implementation Sequence
-
-The first implementation shall deliberately avoid building the final architecture all at once.
-
-### V0 — Minimal physical core
-
-Implement in this order:
+Implementar, nesta ordem:
 
 1. `Vector2`;
 2. `Body`;
-3. a two-body scenario;
-4. Newtonian gravitational interaction;
-5. acceleration calculation;
-6. Euler integration;
-7. verification of observed behavior.
+3. cenário com dois corpos;
+4. interação gravitacional newtoniana;
+5. cálculo da aceleração;
+6. integração de Euler;
+7. verificação dos resultados.
 
-The goal of V0 is not visual polish. It is to establish that the basic physics and numerical update loop are understood and working.
+A V0 poderá manter uma organização simples de arquivos, inclusive concentrando código inicial quando isso facilitar o aprendizado e a verificação. A separação em módulos deverá acompanhar a necessidade real.
 
-### V1 — From two bodies to a usable simulator
+**Critério de conclusão:** demonstrar e verificar a evolução física básica de dois corpos, sem depender de interface gráfica.
 
-Expand the concrete core to include the necessary subset of:
+### V1 — Simulação de múltiplos corpos
 
-- N-body systems;
-- fixed bodies;
-- center of mass;
-- collision detection;
-- perfectly inelastic merging;
-- trajectory history;
-- configurable softening.
+Ampliar o núcleo com os recursos necessários de:
 
-### V2 — Visualization
+- interação entre N corpos;
+- corpos fixos;
+- centro de massa;
+- detecção de colisões;
+- fusão perfeitamente inelástica;
+- histórico de trajetórias;
+- softening configurável.
 
-Add graphical visualization only after the core can run independently.
+### V2 — Visualização
 
-The GUI should expose simulation state rather than own the simulation logic.
+Adicionar interface gráfica mantendo o núcleo independente da apresentação.
 
-### V3 — Laboratory behavior
+A interface exibirá estados calculados pela simulação e não implementará regras físicas próprias.
 
-Evolve the simulator from a fixed implementation into a configurable laboratory:
+### V3 — Laboratório configurável
 
-- enable/disable supported effects;
-- change relevant parameters;
-- add a second integrator;
-- generalize only the components that now have multiple concrete implementations;
-- add external gravity where useful;
-- add procedural scenario generation.
+Permitir alterar parâmetros, selecionar efeitos disponíveis e comparar métodos numéricos.
 
-### V4 — Performance experiments
+Adicionar um segundo integrador e, conforme a necessidade, gravidade externa e geração procedural. Generalizar a arquitetura apenas onde existirem implementações concretas que justifiquem essa mudança.
 
-After correctness, observability and flexibility are established:
+### V4 — Experimentos de desempenho
 
-- compare `double` and `float`;
-- profile real bottlenecks;
-- investigate SIMD;
-- investigate multithreading.
+Após assegurar correção e observabilidade:
 
-Optimizations should be driven by measurement, not assumed bottlenecks.
+- comparar `double` e `float`;
+- identificar gargalos por perfilamento;
+- avaliar SIMD;
+- avaliar multithreading.
 
----
+O desempenho deverá ser medido antes e depois de cada otimização relevante.
 
-## 12. Verification and Acceptance
+## 12. Verificação e critérios de aceitação
 
-A feature should not be considered complete merely because it produces plausible animation.
+Uma funcionalidade não será considerada correta apenas por gerar uma animação plausível.
 
-Minimum verification targets include:
+**12.1. Operações vetoriais**  
+As operações de `Vector2` deverão produzir resultados matematicamente esperados, respeitando tolerâncias apropriadas de ponto flutuante.
 
-### 12.1 Vector mathematics
+**12.2. Gravitação entre dois corpos**  
+A direção e o módulo da força ou aceleração deverão concordar com a equação newtoniana adotada.
 
-Basic `Vector2` operations must produce expected mathematical results within floating-point tolerance.
+**12.3. Corpos fixos**  
+Um corpo fixo deverá permanecer imóvel e continuar exercendo a influência gravitacional prevista.
 
-### 12.2 Two-body gravity
+**12.4. Conservação na fusão**  
+A fusão deverá conservar massa e momento linear dentro de tolerâncias numéricas justificadas.
 
-For a controlled two-body configuration, force/acceleration direction and magnitude must agree with the implemented Newtonian equations within floating-point tolerance.
+**12.5. Centro de massa**  
+Configurações conhecidas deverão produzir valores compatíveis com os resultados analíticos.
 
-### 12.3 Fixed bodies
+**12.6. Comparação entre integradores**  
+Quando houver um segundo integrador, diferenças de erro e comportamento deverão poder ser observadas e analisadas.
 
-A fixed body must remain stationary while continuing to influence applicable non-fixed bodies.
+Sempre que possível, essas verificações deverão ser automatizadas e executáveis sem interface gráfica. O framework de testes ainda não está definido.
 
-### 12.4 Merge conservation
+## 13. Princípios de projeto
 
-A perfectly inelastic merge must conserve total mass and linear momentum within floating-point tolerance.
+1. **Física antes da interface.** A apresentação não determina as regras físicas.
+2. **Núcleo independente.** A simulação deve funcionar sem GUI.
+3. **Simplicidade inicial.** Começar com soluções concretas e compreensíveis.
+4. **Abstração quando necessária.** Generalizar a partir de casos reais.
+5. **Medição antes da otimização.** Alterações de desempenho exigem evidências.
+6. **Comportamento verificável.** Resultados devem poder ser confrontados com referências matemáticas ou testes.
+7. **Configuração com finalidade.** Parâmetros e opções devem servir à experimentação.
 
-### 12.5 Center of mass
+## 14. Decisões em aberto
 
-Known configurations must produce the analytically expected center of mass.
+As decisões abaixo ainda não foram tomadas e não devem ser presumidas pela implementação:
 
-### 12.6 Integrator comparison
+- equação e valor padrão de softening;
+- regra de cálculo do raio após uma fusão;
+- representação da gravidade externa;
+- distribuições e controles da geração procedural;
+- política de armazenamento de trajetórias;
+- segundo método de integração;
+- framework de interface gráfica;
+- framework de testes;
+- formato futuro de configuração ou persistência de cenários.
 
-When a second integrator is introduced, the project should make numerical differences observable rather than hiding them behind a common interface.
+**Decisão encerrada:** o sistema de build é CMake + Ninja, com suporte inicial a GCC e MSVC e perfis Debug/Release. Essa definição substitui a pendência registrada na versão 0.1.0.
 
----
+## 15. Controle de alterações
 
-## 13. Design Principles
+Este documento é uma referência evolutiva, não um contrato imutável.
 
-1. **Physics first.** A rendering bug must not be able to become a physics rule.
-2. **Core independent of presentation.** The simulation exists without the GUI.
-3. **Concrete before abstract.** Build the first working version directly; abstract after a second real implementation creates the need.
-4. **Measure before optimize.** `float`, SIMD and threads are experiments based on measured behavior.
-5. **Observable behavior.** The project exists to make gravitational and numerical behavior understandable.
-6. **Configurability with purpose.** Options exist to support experiments, not merely to maximize the number of settings.
+Atualizações são necessárias quando houver mudanças em:
 
----
+- escopo ou comportamento observável;
+- premissas físicas ou numéricas;
+- requisitos;
+- limites entre núcleo e interface;
+- decisões técnicas explicitamente registradas.
 
-## 14. Open Decisions
+Detalhes locais de implementação que não afetem esses pontos não exigem alteração da especificação.
 
-The following decisions are intentionally unresolved and must not be silently assumed by the implementation:
+### Histórico
 
-- exact gravitational-softening equation;
-- default softening value;
-- merged-body radius rule;
-- exact representation of external gravity;
-- procedural-generation distributions and controls;
-- trajectory-history storage policy;
-- second numerical integrator;
-- GUI framework;
-- build system and testing framework;
-- eventual structure used to configure or serialize simulation scenarios.
+| Versão | Data | Alterações |
+|---|---|---|
+| 0.1.0 | 17/08/2026 | Especificação inicial do projeto. |
+| 0.2.0 | 15/11/2026 | Revisão em português; registro do sistema de build, política inicial de compilação, diretrizes de implementação incremental e verificação independente da GUI. |
 
-When one of these decisions becomes necessary, the simplest implementation that satisfies the current project stage should be preferred.
+## 16. Resumo das decisões
 
----
-
-## 15. Change Policy
-
-This document is a baseline, not a frozen contract.
-
-A change should be recorded here when it modifies:
-
-- project scope;
-- observable simulator behavior;
-- physical assumptions;
-- numerical assumptions;
-- core architectural boundaries;
-- an explicit requirement.
-
-Small implementation details that do not alter those items do not require a specification update.
-
----
-
-## 16. Requirement Summary
-
-| Area | Baseline decision |
+| Área | Definição |
 |---|---|
-| Project type | Personal gravitational simulation laboratory |
-| Language | C++20 |
-| Dimensions | 2D |
-| Physics | Newtonian gravity |
-| Interaction | N-body |
-| Units | SI |
-| Numeric baseline | `double` |
-| Initial integrator | Euler |
-| Bodies | Mass + radius + dynamic state |
-| Collisions | Detection + perfectly inelastic merge |
-| Softening | Configurable and disableable |
-| Fixed bodies | Supported |
-| External gravity | Planned |
-| Procedural generation | Planned |
-| Trajectories | Planned/supported by core history |
-| GUI | After core; framework undecided |
-| Core dependency on GUI | Forbidden |
-| `float` | Later comparison experiment |
-| SIMD | Later optimization |
-| Multithreading | Later optimization |
-| Architecture policy | Concrete first; abstract on demonstrated need |
-
+| Produto | Laboratório de simulação gravitacional |
+| Linguagem | C++20 |
+| Dimensões | 2D |
+| Modelo físico | Gravitação newtoniana |
+| Interações | N corpos |
+| Unidades | SI |
+| Precisão principal | `double` |
+| Integrador inicial | Euler |
+| Corpos | Massa, raio e estado dinâmico |
+| Colisões | Detecção e fusão perfeitamente inelástica |
+| Softening | Configurável e desativável |
+| Corpos fixos | Previstos |
+| Gravidade externa | Prevista |
+| Geração procedural | Prevista |
+| Trajetórias | Histórico previsto no núcleo |
+| Interface gráfica | Posterior ao núcleo; framework em aberto |
+| Dependência do núcleo em relação à GUI | Não permitida |
+| Sistema de build | CMake + Ninja |
+| Compiladores iniciais | GCC/MinGW-w64 e MSVC |
+| Configurações de build | Debug e Release |
+| Testes | Verificação independente da GUI; framework em aberto |
+| Experimentos com `float` | Posteriores |
+| SIMD e multithreading | Após perfilamento |
+| Política de arquitetura | Implementação concreta antes de abstrações gerais |
