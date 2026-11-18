@@ -20,10 +20,10 @@ struct Body {
 Vector2 displacement_vector(Vector2, Vector2);
 double magnitude(Vector2);
 double distance(Vector2, Vector2);
-void print_vector(Vector2);
 Vector2 unit_vector(Vector2);
 Vector2 gravitational_force(Body, Body);
 Vector2 gravitational_acceleration(Body, Body);
+void print_vector(Vector2);
 
 int main() {
     Vector2 point_a{0.0, 1.0};
@@ -33,21 +33,25 @@ int main() {
     Body body_b{1000.0, {10.0, 0.0}, {0.0, 0.0}};
 
     Vector2 example = displacement_vector(point_a, point_b);
+    std::cout << "Vetor deslocamento: ";
     print_vector(example);
 
     double mag = magnitude(point_a);
-    std::cout << mag << "\n\n";
+    std::cout << "Magnitude: " << mag << "\n\n";
 
     double point_distance = distance(point_a, point_b);
-    std::cout << point_distance << "\n\n";
+    std::cout << "Distancia entre dois pontos: " << point_distance << "\n\n";
 
     Vector2 norm = unit_vector(point_a);
+    std::cout << "Vetor normalizado: ";
     print_vector(norm);
 
     Vector2 force = gravitational_force(body_b, body_a);
+    std::cout << "Forca gravitacional: ";
     print_vector(force);
 
     Vector2 acceleration = gravitational_acceleration(body_b, body_a);
+    std::cout << "Vetor acelereacao: ";
     print_vector(acceleration);
 
     return 0;
