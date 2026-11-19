@@ -23,6 +23,7 @@ double distance(Vector2, Vector2);
 Vector2 unit_vector(Vector2);
 Vector2 gravitational_force(Body, Body);
 Vector2 gravitational_acceleration(Body, Body);
+Vector2 update_velocity(Vector2, Vector2, double);
 void print_vector(Vector2);
 
 int main() {
@@ -53,6 +54,8 @@ int main() {
     Vector2 acceleration = gravitational_acceleration(body_b, body_a);
     std::cout << "Vetor acelereacao: ";
     print_vector(acceleration);
+
+    Vector2 new_velocity = update_velocity(mag);
 
     return 0;
 }
@@ -139,6 +142,17 @@ Vector2 gravitational_acceleration(Body body_a, Body body_b) {
     }
 
     return acceleration;
+}
+
+Vector2 update_velocity(Vector2 velocity, Vector2 acceleration, double delta_time) {
+    Vector2 new_velocity{0.0, 0.0};
+
+    if (delta_time > 0) {
+        new_velocity.x = velocity.x + acceleration.x * delta_time;
+        new_velocity.y = velocity.y + acceleration.y * delta_time;
+    }
+
+    return new_velocity;
 }
 
 
