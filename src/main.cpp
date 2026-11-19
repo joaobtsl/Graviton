@@ -82,7 +82,6 @@ double distance(Vector2 point_a, Vector2 point_b) {
     return magnitude(displacement);
 }
 
-
 // returns the unit vector of a vector
 Vector2 unit_vector (Vector2 vector) {
     Vector2 norm{0.0, 0.0};
@@ -95,7 +94,6 @@ Vector2 unit_vector (Vector2 vector) {
 
     return norm;
 }
-
 
 // returns the gravitational force exerted by B on A
 /*
