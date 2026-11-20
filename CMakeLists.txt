@@ -9,7 +9,14 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_executable(graviton
     src/main.cpp
+    src/vector2.cpp
+    src/physics.cpp
+    src/integrator.cpp
 )
+
+target_include_directories(graviton PRIVATE
+    include
+)   
 
 function(graviton_enable_warnings target)
     if(MSVC)
