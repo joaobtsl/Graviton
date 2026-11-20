@@ -7,6 +7,8 @@
 
 #include <iostream>
 
+const double time_delta = 1;
+
 
 int main() {
     Vector2 point_a{0.0, 1.0};
