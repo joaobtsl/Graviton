@@ -50,5 +50,5 @@ Vector2 unit_vector (Vector2 vector) {
 void print_vector(Vector2 vector) {
     std::cout << '(' << vector.x << ',';
     std::cout << vector.y << ')';
-    std::cout << "\n\n";
+    std::cout << "\n";
 }
