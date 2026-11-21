@@ -6,89 +6,71 @@
 #include "physics.hpp"
 #include "integrator.hpp"
 
+#include <vector>
 #include <iostream>
 #include <iomanip>
 
 
 const double time_delta = 1;
 
+Vector2 sumOfVectors(Vector2 vec_1, Vector2 vec_2);
+
 
 int main() {
-    Vector2 point_a{0.0, 1.0};
-    Vector2 point_b{1.0, 0.0};
-
-    Body body_a{10.0, {0.0, 0.0}, {0.0, 0.0}};
-    Body prev_body_a = body_a;
-
-    Body body_b{1000.0, {10.0, 0.0}, {0.0, 0.0}};
-    Body prev_body_b = body_b;
-
-    // Vector2 example = displacement_vector(point_a, point_b);
-    // std::cout << "Vetor deslocamento: ";
-    // print_vector(example);
-
-    // double mag = magnitude(point_a);
-    // std::cout << "Magnitude: " << mag << "\n\n";
-
-    // double point_distance = distance(point_a, point_b);
-    // std::cout << "Distancia entre dois pontos: " << point_distance << "\n\n";
-
-    // Vector2 norm = unit_vector(point_a);
-    // std::cout << "Vetor normalizado: ";
-    // print_vector(norm);
-
-    // Vector2 force = gravitational_force(body_b, body_a);
-    // std::cout << "Forca gravitacional: ";
-    // print_vector(force);
-
+    std::vector<Body> bodies{
+        {10.0, {0.0, 0.0}, {2.0, 0.0}},
+        {1000.0, {10.0, 0.0}, {0.0, 0.0}},
+    };
+    std::vector<Body> previous_bodies = bodies;
     
-
     std::cout << std::setprecision(15);
-
-    for (int i = 0; i < 1000; i++) {
-        Vector2 acceleration_a = gravitational_acceleration(body_a, body_b);
-        Vector2 acceleration_b = gravitational_acceleration(body_b, body_a);
-        
-        if (i % 100 == 0) {
-            std::cout << "\n\n" << "Rodada: " << i << "\n";
-        }
-
-        body_a.velocity = update_velocity(prev_body_a.velocity, acceleration_a, time_delta);
-        body_b.velocity = update_velocity(prev_body_b.velocity, acceleration_b, time_delta);
-
-        if (i % 100 == 0) {
-            std::cout << "Nova velocidade de A: ";
-            print_vector(body_a.velocity);
-
-            // std::cout << "Antiga posicao de A: ";
-            // print_vector(prev_body_a.position);
-
-            std::cout << "Nova velocidade de B: ";
-            print_vector(body_b.velocity);
-        
-            // std::cout << "Antiga posicao de B: ";
-            // print_vector(prev_body_b.position);
-        }
     
-        body_a.position = update_position(prev_body_a.position, prev_body_a.velocity, time_delta);
-        body_b.position = update_position(prev_body_b.position, prev_body_b.velocity, time_delta);
+    for (int i = 0; i <= 1000; i++) {
+        std::vector<Vector2> accelerations(bodies.size());
 
+        for (int j = 0; j < bodies.size(); j++) {
+            for (int h = 0; h < bodies.size(); h++) {
+                if (j == h) {
+                    continue;
+                }
+
+                accelerations[j] = sumOfVectors(accelerations[j], gravitational_acceleration(bodies[j], bodies[h]));
+            }
+        }
+        
+        
         if (i % 100 == 0) {
-            std::cout << "Nova posicao de A: ";
-            print_vector(body_a.position);
-
-            std::cout << "Nova posicao de B: ";
-            print_vector(body_b.position);
+            std::cout << "\n\nRodada: " << i << "\n";
         }
 
-        prev_body_a.velocity = body_a.velocity;
-        prev_body_a.position = body_a.position;
+        for (std::size_t j = 0; j < bodies.size(); j++) {
+            bodies[j].velocity = update_velocity(previous_bodies[j].velocity, accelerations[j], time_delta);
+            bodies[j].position = update_position(previous_bodies[j].position, previous_bodies[j].velocity, time_delta);
 
-        prev_body_b.velocity = body_b.velocity;
-        prev_body_b.position = body_b.position;
+            if (i % 100 == 0) {
+                std::cout << "Body[" << j << "]\n";
+
+                std::cout << "Velocidade: ";
+                print_vector(bodies[j].velocity);
+
+                std::cout << "Posicao: ";
+                print_vector(bodies[j].position);
+                std::cout << "\n";
+            }
+        }
+
+        previous_bodies = bodies;
     }
 
-    std::cout << "Distancia: " << distance(body_a.position, body_b.position) << "\n";
+    std::cout << "Distancia: " << distance(bodies[0].position, bodies[1].position) << "\n";
 
     return 0;
+}
+
+
+Vector2 sumOfVectors(Vector2 vec_1, Vector2 vec_2) {
+    vec_1.x += vec_2.x;
+    vec_1.y += vec_2.y;
+
+    return vec_1;
 }
