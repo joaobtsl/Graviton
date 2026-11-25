@@ -1,110 +1,43 @@
 # Graviton
 
-A personal **2D gravitational simulation laboratory** written in **C++20**.
+Graviton is a 2D Newtonian gravity simulator written in C++20. It is a personal project for exploring orbital dynamics, comparing numerical integrators, and measuring how SIMD affects the cost of computing gravity between many bodies.
 
-Graviton is being built to make gravity easier to understand by turning equations into a system that can be manipulated, measured and eventually visualized. The project begins with a small Newtonian simulation core and grows toward a configurable environment for comparing physical and numerical behavior.
+## Current status
 
-> Development order: **correct → measurable → visual → flexible → fast**.
+The console prototype runs a built-in two-body scenario with explicit Euler integration. Its gravity loop sums the contributions from the body collection before advancing positions and velocities. The program prints sampled positions and velocities, followed by the final distance between the two bodies.
 
-## Status
+The first milestone is to expose that simulation step as a reusable core and verify it with one-, two-, and three-body cases. The core is designed to run independently so that a graphical frontend can use it as a separate application.
 
-**Planning / initial implementation.**
+## Build and run on Windows
 
-The project specification is defined, but the first physical core is intentionally being built before the GUI and before broad architectural abstraction.
+Install CMake 3.21 or newer, Ninja, and either GCC through MinGW-w64 or MSVC through Visual Studio or its Build Tools. Run the commands from the repository root.
 
-## Baseline
+### GCC with MinGW-w64
 
-- C++20
-- 2D
-- Newtonian gravity
-- N-body interaction
-- SI units
-- `double` precision
-- Euler integration first
-- bodies with mass and radius
-- core independent of the GUI
+Make sure `g++` and `ninja` are available on your `PATH`.
 
-## Intended capabilities
+```powershell
+cmake --preset gcc-release
+cmake --build --preset gcc-release
+.\cmake-build-release-gcc\graviton.exe
+```
 
-The project is expected to grow to support:
+### MSVC
 
-- orbital systems;
-- collisions;
-- perfectly inelastic body merging;
-- center-of-mass calculations;
-- trajectory history;
-- configurable gravitational softening;
-- fixed bodies;
-- external gravitational effects;
-- procedural scenario generation;
-- selectable effects and parameters;
-- multiple numerical integrators;
-- graphical visualization;
-- numerical/performance comparisons using `float`;
-- SIMD and multithreading experiments after profiling.
+Run the commands from an x64 Visual Studio developer shell with Ninja available.
 
-## What Graviton is not
+```powershell
+cmake --preset msvc-release
+cmake --build --preset msvc-release
+.\cmake-build-release-msvc\graviton.exe
+```
 
-The initial project is not intended to simulate:
-
-- 3D systems;
-- relativity;
-- fluids;
-- deformable bodies;
-- realistic fragmentation;
-- atmospheres;
-- electromagnetism.
-
-The point is to understand and extend a consistent Newtonian 2D system before adding more physical complexity.
-
-## Development philosophy
-
-The first version stays deliberately concrete.
-
-The project will not begin with a large inheritance tree, plugin system, generic force framework or speculative architecture. The initial implementation will solve the problem directly. When a second real implementation appears — for example, a second numerical integrator — the duplicated concept can then be extracted into an appropriate abstraction.
-
-The graphical interface follows the same rule: the simulation core must work and be testable without it.
-
-## Initial implementation
-
-The first milestone is intentionally small:
-
-1. implement `Vector2`;
-2. implement `Body`;
-3. create a two-body scenario;
-4. calculate Newtonian gravity;
-5. calculate acceleration;
-6. advance the system with Euler integration;
-7. verify the behavior.
-
-Only after this works does the project expand to N-body behavior, collisions, trajectories, visualization and configurability.
+The `gcc-debug` and `msvc-debug` presets build with debug settings. Run `cmake --list-presets` to list the available configurations.
 
 ## Documentation
 
-The authoritative project definition is in [`SPEC.md`](./SPEC.md).
-
-It records:
-
-- the problem statement;
-- project scope;
-- functional and non-functional requirements;
-- physical and numerical assumptions;
-- architectural boundaries;
-- implementation stages;
-- verification criteria;
-- decisions intentionally left open.
-
-## Build
-
-The build system has not yet been selected. Build instructions will be added once the initial source structure is established.
-
-## GUI
-
-The GUI framework has not yet been selected.
-
-This is intentional: visualization comes after the simulation core and must remain a separate layer rather than becoming part of the physics implementation.
-
-## Repository naming
-
-The repository/project name is **`graviton.cpp`**; the software itself is referred to simply as **Graviton** throughout the documentation.
-
+| Document | Contents |
+|---|---|
+| [Specification](docs/SPEC.md) | Requirements, physical model, numerical methods, and core boundaries |
+| [Roadmap](docs/ROADMAP.md) | Next task, implementation order, and acceptance criteria |
+| [CMake and Ninja guide](docs/GUIA_CMAKE_GRAVITON.md) (Portuguese) | Presets, build flags, and troubleshooting |

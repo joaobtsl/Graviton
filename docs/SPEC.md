@@ -1,0 +1,115 @@
+# Graviton Specification
+
+**Revision 0.3.0 · 2026-11-25**
+
+Graviton is a personal C++20 project for simulating Newtonian gravity in two dimensions, comparing how numerical methods evolve the same system, and measuring how CPU vectorization affects performance. This specification describes the intended behavior of the core. The [README](../README.md) describes the current implementation. The [roadmap](ROADMAP.md) defines the delivery order.
+
+## Scope
+
+The first usable core advances a configurable collection of bodies with direct Newtonian gravity and explicit Euler integration. Planar motion follows the usual inverse-square law with all positions and velocities constrained to the plane. Orbits arise from the initial conditions and the equations of motion.
+
+Later milestones add numerical diagnostics, selectable integrators, optional physical effects, reproducible scenarios, and trajectory sampling. SIMD acceleration of the CPU gravity calculation is the primary performance goal. CPU multithreading and CUDA are optional experiments.
+
+## Functional requirements
+
+| ID | Requirement |
+|---|---|
+| FR-001 | Represent position, velocity, and acceleration as two-dimensional vectors. |
+| FR-002 | Represent each body with mass, position, and velocity. Add the fixed-body flag and collision radius when the corresponding effects are introduced. |
+| FR-003 | Advance a collection of N bodies, with its size limited by available computing resources. |
+| FR-004 | Accumulate each body's gravitational acceleration from the other bodies using a common snapshot for each force evaluation. |
+| FR-005 | Advance simulation time in discrete steps of configurable duration. |
+| FR-006 | Provide explicit Euler as the first integrator and retain it for comparison. |
+| FR-007 | Allow a fixed body to exert gravity while its position stays fixed. |
+| FR-008 | Detect contact at sampled positions from body centers and physical radii. |
+| FR-009 | Merge colliding mobile bodies when enabled, conserving mass and linear momentum within floating-point tolerance. |
+| FR-010 | Expose center of mass and diagnostics for energy, linear momentum, and angular momentum. |
+| FR-011 | Sample position history at a configurable interval for trajectory analysis or display. |
+| FR-012 | Provide configurable gravitational softening, with zero softening as the default. |
+| FR-013 | Provide an optional uniform external acceleration. |
+| FR-014 | Generate repeatable initial conditions from a seed and scenario parameters. |
+| FR-015 | Allow supported physical effects to be selected independently where their models permit it. |
+| FR-016 | Accept initial conditions and simulation parameters through the core interface. |
+| FR-017 | Allow the integrator to be selected and compared on the same initial conditions. |
+
+## Physical model
+
+### State and gravity
+
+Use SI units internally. The minimum core accepts finite positions and velocities, finite positive masses, and a finite positive time step. For each force evaluation, all positions come from the same simulation state. For target body `i` and source body `j`, let `d_ij = x_j - x_i`. The acceleration on `i` is the sum over `j != i` of the following contributions.
+
+```text
+a_ij = G * m_j * d_ij / (dot(d_ij, d_ij) + epsilon^2)^(3/2)
+```
+
+Use `G = 6.67430e-11` m³ kg⁻¹ s⁻² and a finite, nonnegative `epsilon` in meters. The direct all-pairs calculation takes O(N²) work per force evaluation. With `epsilon = 0`, it signals an error if distinct bodies have coincident centers at a force evaluation. Positive `epsilon` applies Plummer softening. [Softening and direct N-body gravity](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-31-fast-n-body-simulation-cuda)
+
+Fixed bodies contribute to the acceleration of mobile bodies and retain their positions. When enabled, the uniform external acceleration adds the same vector to the acceleration of each mobile body.
+
+### Collisions and merging
+
+Bodies with a physical radius are modeled as disks for contact detection. Two disks touch or overlap when the distance between their centers is at most the sum of their radii. The first collision model uses discrete detection, so short contacts can be missed between samples.
+
+The initial merge rule applies to two mobile bodies. The result is placed at their mass-weighted center, with velocity equal to their total momentum divided by their total mass. The new radius preserves the sum of the two disk areas.
+
+```text
+m = m_1 + m_2
+x = (m_1 * x_1 + m_2 * x_2) / m
+v = (m_1 * v_1 + m_2 * v_2) / m
+r = sqrt(r_1^2 + r_2^2)
+```
+
+The merge is perfectly inelastic. Document the contact sampling and simultaneous-contact rules before the collision milestone is complete.
+
+## Numerical model
+
+Each run uses a fixed, configurable time step `dt` in seconds. Store the physical state, physical constants, time, and acceleration sums in `double`. Keep the scalar CPU implementation in `double` as the reference for optimization and precision experiments. A `float` experiment must measure numerical error alongside runtime and memory use.
+
+### Integrators
+
+| Implementation order | Integrator | Update rule | Global order on smooth problems |
+|---|---|---|---|
+| 1 | Explicit Euler | Update position with the velocity at the beginning of the step and update velocity with the acceleration at that same state. | 1 |
+| 2 | Semi-implicit Euler | Update velocity first, then use the new velocity to update position. | 1 |
+| 3 | Velocity Verlet | Use the initial acceleration to advance position, reevaluate acceleration at the new positions, and update velocity using the average of the two accelerations. | 2 |
+
+Explicit Euler is the initial default. Velocity Verlet becomes the default after the orbital verification milestone. If acceleration is reused between Verlet steps, invalidate it when positions, sources, or force parameters change outside normal integration. [Update rules and convergence order](https://fab.cba.mit.edu/classes/864.23/people/Erik/verlet-integration/) · [Long-time behavior of Störmer–Verlet](https://www.math.mcgill.ca/gantumur/docs/down/gniverlet.pdf)
+
+## Core architecture and build requirements
+
+| ID | Requirement |
+|---|---|
+| NFR-001 | Require C++20. |
+| NFR-002 | Use meters, kilograms, and seconds in the core. Presentation layers may convert units for display. |
+| NFR-003 | Treat scalar `double` as the numerical reference. |
+| NFR-004 | Evaluate reduced precision as a separate experiment with its own accuracy and performance results. |
+| NFR-005 | Build and verify the core independently of any GUI. |
+| NFR-006 | Establish analytical checks and benchmark baselines before optimizing. |
+| NFR-007 | Start with concrete implementations. Introduce shared abstractions as additional implementations justify them. |
+| NFR-008 | Profile the CPU baseline before adding SIMD. Evaluate multithreading and CUDA as optional extensions. |
+| NFR-009 | Use CMake and Ninja with shared Debug and Release presets for GCC through MinGW-w64 and MSVC on Windows. Keep build output out of version control. |
+| NFR-010 | Enable strong, nonfatal compiler warnings in the baseline build. Reserve fast-math, native ISA tuning, and LTO for explicit experiments with measured numerical and portability effects. |
+
+The core accepts initial state and configuration, advances the world by discrete steps, and exposes simulation time, state, and diagnostics to callers. Keep gravity evaluation, numerical integration, collision response, and diagnostics independently testable. Add a reusable simulation step before introducing a general integrator or backend interface.
+
+The terminal demonstration and the graphical frontend are clients of the core. Frontends own rendering, input, and display timing. The core owns the simulation clock and physics.
+
+## Verification
+
+- Verify vector operations, attraction direction and magnitude, free motion, and a symmetric three-body case with analytical results.
+- Compare integrators against the analytical solution of a circular two-body orbit over the same simulated interval at `dt`, `dt / 2`, and `dt / 4`. In the convergence regime, halving `dt` should reduce the error by roughly two for either Euler method and four for Velocity Verlet.
+- For isolated systems of mobile bodies without mergers, track center of mass, linear momentum, angular momentum, and total energy as appropriate. Use a potential consistent with the selected gravity model.
+- Compare numerical results with `abs(actual - reference) <= atol + rtol * abs(reference)`. Set the absolute tolerance in the units and at the scale of the tested quantity. Compare accelerated backends against the scalar reference on accelerations and on short runs from identical initial conditions. [Floating-point verification guidance](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html)
+- Run the verification cases independently of a GUI. See the [roadmap](ROADMAP.md) for the acceptance criteria at each milestone.
+
+## Open decisions
+
+The simultaneous-contact policy, trajectory retention policy, scenario persistence format, and test framework will be selected when the relevant milestones need them. The frontend owns the choice of GUI framework.
+
+## Revision history
+
+| Revision | Date | Changes |
+|---|---|---|
+| 0.1.0 | 2026-08-17 | Initial project specification. |
+| 0.2.0 | 2026-11-15 | Recorded the build system, compiler policy, and incremental core design. |
+| 0.3.0 | 2026-11-25 | Defined the N-body minimum, numerical reference, integration sequence, and performance goals. Moved implementation milestones to the roadmap. |
