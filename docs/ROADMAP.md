@@ -1,6 +1,6 @@
 # Graviton Roadmap
 
-The first usable version is a headless N-body simulator with explicit Euler. The primary performance milestone is CPU SIMD. The [specification](SPEC.md) defines the physical and numerical behavior. The graphical frontend can progress independently once it can call the core.
+The first usable version is a headless N-body simulator with explicit Euler. The primary performance milestone is portable CPU SIMD with runtime dispatch. The [specification](SPEC.md) defines the physical and numerical behavior. The graphical frontend can progress independently once it can call the core.
 
 ## 0. N-body core with explicit Euler
 
@@ -33,11 +33,27 @@ Add seeded scenario generation and configurable trajectory sampling. In a Releas
 
 **Complete when** another run with the same inputs and settings reproduces the baseline within normal timing variation, and profiling shows how much of a step is spent on gravity for each scenario size.
 
-## 4. SIMD on the CPU
+## 4. SIMD and runtime CPU dispatch
 
 Start with the gravity calculation. Inspect compiler vectorization reports, then measure whether separate contiguous arrays for the x coordinates, y coordinates, and masses improve the calculation. Evaluate explicit SIMD where profiling indicates room for improvement. [GCC vectorization diagnostics](https://gcc.gnu.org/onlinedocs/gcc-15.1.0/gcc/Developer-Options.html) · [MSVC vectorization diagnostics](https://learn.microsoft.com/en-us/cpp/build/reference/qvec-report-auto-vectorizer-reporting-level)
 
-**Complete when** the vectorized calculation agrees with the scalar reference within the specified tolerances for accelerations and short runs, including a body count that leaves a partial SIMD block. Report speedups against both the scalar control and the normal Release build using the same inputs and precision.
+### Implementation order
+
+1. Retain the scalar `double` reference, record the portable x86-64 baseline, and establish a common gravity-kernel contract when a second implementation is introduced.
+2. Measure compiler autovectorization and memory-layout changes against the baseline.
+3. Implement and verify an explicit AVX2 gravity kernel. Evaluate an AVX-512 kernel under the same conditions; keep additional variants such as explicit SSE2 only when justified by measurements.
+4. Isolate ISA-specific compilation settings in CMake for GCC and MSVC. Keep startup, dispatch, and fallback compatible with the baseline.
+5. Implement CPU/OS feature detection (CPUID and, when applicable, OSXSAVE/XGETBV), one-time runtime selection, backend reporting, and a safe explicit override for verification and benchmarks.
+6. Test dispatch, fallback, numerical equivalence, and binary compatibility. Compare supported kernels and use the results to establish the automatic selection policy.
+
+### Acceptance criteria
+
+- Every enabled kernel agrees with the scalar reference within the specified tolerances for accelerations and short runs, including partial SIMD blocks, softening, self-interaction exclusion, and the specified coincident-center error behavior.
+- The portable executable starts and runs without AVX2 or AVX-512, selects only supported kernels, and falls back safely. Synthetic feature tests include missing OS state support; a baseline-compatible CPU or feature-masked environment verifies actual execution. Record tested environments and any compatibility gaps.
+- Supported backends can be selected explicitly and reported; unsupported overrides are rejected before executing their instructions.
+- Report speedups against both the scalar control and the normal Release build using the same inputs and precision. Record hardware, ISA, compiler flags, selected kernel, and numerical error. Retain specialized kernels based on measured value, not vector width alone.
+
+**Complete when** the numerical, dispatch, portability, and benchmarking criteria pass. CUDA and multithreading remain separate optional experiments.
 
 ## 5. Optional performance experiments
 

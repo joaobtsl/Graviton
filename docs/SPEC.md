@@ -1,6 +1,6 @@
 # Graviton Specification
 
-**Revision 0.3.0 · 2026-11-25**
+**Revision 0.4.0 · 2026-11-28**
 
 Graviton is a personal C++20 project for simulating Newtonian gravity in two dimensions, comparing how numerical methods evolve the same system, and measuring how CPU vectorization affects performance. This specification describes the intended behavior of the core. The [README](../README.md) describes the current implementation. The [roadmap](ROADMAP.md) defines the delivery order.
 
@@ -8,7 +8,7 @@ Graviton is a personal C++20 project for simulating Newtonian gravity in two dim
 
 The first usable core advances a configurable collection of bodies with direct Newtonian gravity and explicit Euler integration. Planar motion follows the usual inverse-square law with all positions and velocities constrained to the plane. Orbits arise from the initial conditions and the equations of motion.
 
-Later milestones add numerical diagnostics, selectable integrators, optional physical effects, reproducible scenarios, and trajectory sampling. SIMD acceleration of the CPU gravity calculation is the primary performance goal. CPU multithreading and CUDA are optional experiments.
+Later milestones add numerical diagnostics, selectable integrators, optional physical effects, reproducible scenarios, and trajectory sampling. SIMD acceleration of the CPU gravity calculation and portable runtime selection of hardware-specific kernels are the primary performance goals. CPU multithreading and CUDA are optional experiments.
 
 ## Functional requirements
 
@@ -89,10 +89,25 @@ Explicit Euler is the initial default. Velocity Verlet becomes the default after
 | NFR-008 | Profile the CPU baseline before adding SIMD. Evaluate multithreading and CUDA as optional extensions. |
 | NFR-009 | Use CMake and Ninja with shared Debug and Release presets for GCC through MinGW-w64 and MSVC on Windows. Keep build output out of version control. |
 | NFR-010 | Enable strong, nonfatal compiler warnings in the baseline build. Reserve fast-math, native ISA tuning, and LTO for explicit experiments with measured numerical and portability effects. |
+| NFR-011 | Target the Windows x86-64 baseline (x86-64-v1, including SSE2) for the portable CPU executable. Do not require AVX or newer extensions for startup, dispatch, or the fallback. |
+| NFR-012 | Retain the scalar double-precision reference and expose equivalent gravity kernels through a common internal contract. Select a supported kernel at runtime and provide a baseline-compatible fallback. |
+| NFR-013 | Isolate ISA-specific code and compiler flags from the baseline build. Detect required CPU and OS features before executing an accelerated kernel. |
+| NFR-014 | Make the selected backend observable and allow supported backends, including the scalar reference, to be explicitly selected for testing and benchmarking. Reject unsupported selections safely. |
 
 The core accepts initial state and configuration, advances the world by discrete steps, and exposes simulation time, state, and diagnostics to callers. Keep gravity evaluation, numerical integration, collision response, and diagnostics independently testable. Add a reusable simulation step before introducing a general integrator or backend interface.
 
 The terminal demonstration and the graphical frontend are clients of the core. Frontends own rendering, input, and display timing. The core owns the simulation clock and physics.
+
+### CPU SIMD and runtime dispatch
+
+These requirements apply to the SIMD milestone, not the initial core. The dispatch boundary is the gravity evaluation, independent of the integrator, collision model, and frontend. All CPU kernels implement the same physical model, input rules, and output contract.
+
+- Preserve the scalar `double` implementation as the reference and safe fallback. Baseline code may use instructions available in the minimum ISA; use a separately controlled non-vectorized build or kernel for scalar performance comparisons.
+- Evaluate compiler autovectorization and memory layout first. Implement an explicit AVX2 kernel, then evaluate an AVX-512 kernel. Additional ISA variants (including an explicit SSE2 kernel) are optional and require a measured benefit. AVX-512 is not assumed to be faster than AVX2.
+- On x86-64, query CPUID using compiler intrinsics or equivalent feature detection. Check supported CPUID leaves, the exact instruction subsets used by each kernel, and OSXSAVE/XGETBV for AVX-family state support. AVX and AVX2 require enabled XMM/YMM state; AVX-512 additionally requires enabled opmask and ZMM state. Check FMA and other extensions independently when required by the generated code.
+- Select a compatible kernel during initialization, outside the per-interaction loop. Automatic selection follows measured performance and capability rather than vector width alone. Expose the selected kernel for diagnostics, and reject unsupported explicit overrides before execution.
+- Use CMake to compile ISA-specific translation units or equivalent isolated compiler targets under GCC and MSVC. Do not apply AVX-specific flags or native ISA tuning globally to portable builds; prevent cross-target inlining or LTO from introducing unsupported instructions into baseline paths.
+- Preserve double precision, self-interaction exclusion, softening semantics, and coincident-center error behavior across kernels. Handle partial vector blocks safely. Differences from floating-point operation order or FMA are acceptable only within documented numerical tolerances; bitwise identity is not required.
 
 ## Verification
 
@@ -100,6 +115,7 @@ The terminal demonstration and the graphical frontend are clients of the core. F
 - Compare integrators against the analytical solution of a circular two-body orbit over the same simulated interval at `dt`, `dt / 2`, and `dt / 4`. In the convergence regime, halving `dt` should reduce the error by roughly two for either Euler method and four for Velocity Verlet.
 - For isolated systems of mobile bodies without mergers, track center of mass, linear momentum, angular momentum, and total energy as appropriate. Use a potential consistent with the selected gravity model.
 - Compare numerical results with `abs(actual - reference) <= atol + rtol * abs(reference)`. Set the absolute tolerance in the units and at the scale of the tested quantity. Compare accelerated backends against the scalar reference on accelerations and on short runs from identical initial conditions. [Floating-point verification guidance](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html)
+- Exercise automatic selection and explicit backend selection. Unit-test dispatch with synthetic feature combinations (including missing OS vector-state support), and test the portable binary on a baseline-compatible CPU or environment with relevant extensions masked. Synthetic detection tests alone do not establish binary compatibility. Verify every available kernel against the scalar reference, including partial blocks, softened cases, and invalid coincident centers. Record the actual compatibility environments tested.
 - Run the verification cases independently of a GUI. See the [roadmap](ROADMAP.md) for the acceptance criteria at each milestone.
 
 ## Open decisions
@@ -113,3 +129,4 @@ The simultaneous-contact policy, trajectory retention policy, scenario persisten
 | 0.1.0 | 2026-08-17 | Initial project specification. |
 | 0.2.0 | 2026-11-15 | Recorded the build system, compiler policy, and incremental core design. |
 | 0.3.0 | 2026-11-25 | Defined the N-body minimum, numerical reference, integration sequence, and performance goals. Moved implementation milestones to the roadmap. |
+| 0.4.0 | 2026-11-28 | Defined the portable x86-64 baseline, ISA-specific kernels, CPU/OS feature detection, runtime dispatch, and compatibility verification. |
