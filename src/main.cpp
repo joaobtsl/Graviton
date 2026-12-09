@@ -8,6 +8,7 @@
 #include <vector>
 #include <iostream>
 #include <iomanip>
+#include <exception>
 
 
 const double time_delta = 1;
@@ -33,7 +34,12 @@ int main() {
             print_vector(body.velocity);
         }
 
-        step_euler(bodies, time_delta);
+        try {
+            step_euler(bodies, time_delta);
+        } catch (const std::exception& e) {
+            std::cerr << "Error: " << e.what() << "\n\n";
+            return 1;
+        }
     }
 
     std::cout << "Distancia: " << distance(bodies[0].position, bodies[1].position) << "\n";
