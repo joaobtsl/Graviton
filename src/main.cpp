@@ -28,7 +28,7 @@ int main() {
         std::cout << "\n\nRodada: " << i << "\n";
         
         for (const Body& body : bodies) {
-            std::cout << "bodt_a\n" << "Posicao: ";
+            std::cout << "body_a\n" << "Posicao: ";
             print_vector(body.position);
             std::cout << "Velocidade: ";
             print_vector(body.velocity);
@@ -41,8 +41,6 @@ int main() {
             return 1;
         }
     }
-
-    std::cout << "Distancia: " << distance(bodies[0].position, bodies[1].position) << "\n";
 
     return 0;
 }
