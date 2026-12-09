@@ -45,6 +45,14 @@ Vector2 unit_vector (Vector2 vector) {
     return norm;
 }
 
+// returns the sum of two vectors
+Vector2 sum_of_vectors(Vector2 vec_1, Vector2 vec_2) {
+    vec_1.x += vec_2.x;
+    vec_1.y += vec_2.y;
+
+    return vec_1;
+}
+
 
 // 
 void print_vector(Vector2 vector) {
