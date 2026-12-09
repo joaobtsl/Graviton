@@ -7,17 +7,22 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_executable(graviton
-    src/main.cpp
+add_library(graviton_core STATIC
     src/vector2.cpp
     src/physics.cpp
     src/integrator.cpp
     src/simulation.cpp
 )
 
-target_include_directories(graviton PRIVATE
+target_include_directories(graviton_core PUBLIC
     include
-)   
+)
+
+add_executable(graviton
+    src/main.cpp
+)
+
+target_link_libraries(graviton PRIVATE graviton_core)
 
 function(graviton_enable_warnings target)
     if(MSVC)
@@ -39,3 +44,4 @@ function(graviton_enable_warnings target)
 endfunction()
 
 graviton_enable_warnings(graviton)
+graviton_enable_warnings(graviton_core)
