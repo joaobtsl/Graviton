@@ -12,6 +12,7 @@ add_executable(graviton
     src/vector2.cpp
     src/physics.cpp
     src/integrator.cpp
+    src/simulation.cpp
 )
 
 target_include_directories(graviton PRIVATE
