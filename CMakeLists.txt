@@ -45,3 +45,16 @@ endfunction()
 
 graviton_enable_warnings(graviton)
 graviton_enable_warnings(graviton_core)
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(graviton_tests
+        tests/simulation_tests.cpp
+    )
+
+    target_link_libraries(graviton_tests PRIVATE graviton_core)
+    graviton_enable_warnings(graviton_tests)
+
+    add_test(NAME graviton_tests COMMAND graviton_tests)
+endif()
