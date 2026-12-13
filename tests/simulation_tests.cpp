@@ -4,24 +4,64 @@
 #include <cmath>
 #include <vector>
 #include <iostream>
+#include <cstddef>
+#include <stdexcept>
 
-const double dt = 0.5;
 
 bool almost_equal(double actual, double expected, double atol, double rtol);
+
 bool test_free_body();
+bool test_two_bodies();
+bool test_three_bodies();
+
+bool test_invalid_mass();
+bool reject_invalid_mass(double mass);
+
+bool test_invalid_dt();
+bool reject_invalid_dt(double dt);
+
+
+using TestFunction = bool (*)();
+struct TestCase {
+    const char* name;
+    TestFunction function;
+};
 
 
 int main() {
-    if (test_free_body()) {
-        std::cerr << "[PASS] Free body\n";
+     const std::vector<TestCase> tests{
+        {"Free body", test_free_body},
+        {"Two bodies", test_two_bodies},
+        {"Three bodies", test_three_bodies},
+        {"Invalid mass", test_invalid_mass}
+    };
+
+    std::size_t errors = 0;
+
+    for (const TestCase& test : tests) {
+        if (test.function()) {
+            std::cout <<  "[PASS] " << test.name << "\n";
+        } else {
+            errors++;
+            std::cerr << "[FAIL] " << test.name << "\n";
+        }
+    }
+    
+    std::cout << "\n\n";
+    std::cout << "Total: " << tests.size() << "\n";
+    std::cout << "Passed: " << tests.size() - errors << "\n";
+    std::cout << "Failed: " << errors << "\n\n\n";
+    std::cout << "End of tests\n";
+
+    if (errors == 0) {
         return 0;
     } else {
-        std::cerr << "[FAIL] Free body]\n";
         return 1;
     }
 }
 
 
+// returns whether two values are equal within the given tolerances
 bool almost_equal(double actual, double expected, double atol, double rtol) {
 
     if (!std::isfinite(actual) || !std::isfinite(expected) ||
@@ -33,11 +73,13 @@ bool almost_equal(double actual, double expected, double atol, double rtol) {
 }
 
 
+// returns whether a body without gravitational influence moves as expected
 bool test_free_body() {
     std::vector<Body> body{
         {1000.0, {0.0, 0.0}, {2.0, 3.0}}
     };
 
+    const double dt = 0.5;
     const double atol = 1e-15;
     const double rtol = 1e-12;
 
@@ -50,3 +92,97 @@ bool test_free_body() {
 
     return posX && posY && velX && velY;
 }
+
+
+// returns whether two bodies move as expected under gravity
+bool test_two_bodies() {
+    std::vector<Body> bodies{
+        {10.0, {0.0, 0.0}, {0.0, 0.0}},
+        {1000.0, {10.0, 0.0}, {0.0, 0.0}}
+    };
+
+    const double dt = 1.0;
+    const double atol = 1e-15;
+    const double rtol = 1e-12;
+
+    step_euler(bodies, dt);
+
+    const bool posAX = almost_equal(bodies[0].position.x, 0.0, atol, rtol);
+    const bool posAY = almost_equal(bodies[0].position.y, 0.0, atol, rtol);
+    const bool velAX = almost_equal(bodies[0].velocity.x, 6.6743e-10, atol, rtol);
+    const bool velAY = almost_equal(bodies[0].velocity.y, 0.0, atol, rtol);
+
+    const bool posBX = almost_equal(bodies[1].position.x, 10.0, atol, rtol);
+    const bool posBY = almost_equal(bodies[1].position.y, 0.0, atol, rtol);
+    const bool velBX = almost_equal(bodies[1].velocity.x, -6.6743e-12, atol, rtol);
+    const bool velBY = almost_equal(bodies[1].velocity.y, 0.0, atol, rtol);
+
+    return posAX && posAY && velAX && velAY &&
+            posBX && posBY && velBX && velBY;
+}
+
+
+// returns whether three bodies move as expected under gravity
+bool test_three_bodies() {
+    std::vector<Body> bodies{
+        {1000.0, {-10.0, 0.0}, {0.0, 0.0}},
+        {1000.0, {0.0, 0.0}, {0.0, 0.0}},
+        {1000.0, {10.0, 0.0}, {0.0, 0.0}}
+    };
+
+    const double dt = 1.0;
+    const double atol = 1e-15;
+    const double rtol = 1e-12;
+
+    step_euler(bodies, dt);
+
+    const bool posAX = almost_equal(bodies[0].position.x, -10.0, atol, rtol);
+    const bool posAY = almost_equal(bodies[0].position.y, 0.0, atol, rtol);
+    const bool velAX = almost_equal(bodies[0].velocity.x, 8.342875e-10, atol, rtol);
+    const bool velAY = almost_equal(bodies[0].velocity.y, 0.0, atol, rtol);
+
+    const bool posBX = almost_equal(bodies[1].position.x, 0.0, atol, rtol);
+    const bool posBY = almost_equal(bodies[1].position.y, 0.0, atol, rtol);
+    const bool velBX = almost_equal(bodies[1].velocity.x, 0.0, atol, rtol);
+    const bool velBY = almost_equal(bodies[1].velocity.y, 0.0, atol, rtol);
+
+    const bool posCX = almost_equal(bodies[2].position.x, 10.0, atol, rtol);
+    const bool posCY = almost_equal(bodies[2].position.y, 0.0, atol, rtol);
+    const bool velCX = almost_equal(bodies[2].velocity.x, -8.342875e-10, atol, rtol);
+    const bool velCY = almost_equal(bodies[2].velocity.y, 0.0, atol, rtol);
+
+    return posAX && posAY && velAX && velAY &&
+            posBX && posBY && velBX && velBY &&
+            posCX && posCY && velCX && velCY;
+}
+
+
+bool test_invalid_mass() {
+    const bool mass_zero = reject_invalid_mass(0.0);
+    const bool mass_negative = reject_invalid_mass(-1000.0);
+    const bool mass_infinity = reject_invalid_mass(std::numeric_limits<double>::infinity());
+    const bool mass_NaN = reject_invalid_mass(std::numeric_limits<double>::quiet_NaN());
+
+    return mass_zero && mass_negative && mass_infinity && mass_NaN;
+}
+
+
+bool reject_invalid_mass(double mass) {
+    std::vector<Body> body{
+        {mass, {0.0, 0.0}, {0.0, 0.0}}
+    };
+
+    const double dt = 1.0;
+
+    try {
+        step_euler(body, dt);
+    } catch (const std::domain_error&) {
+        return true;
+    } catch (...) {
+        return false;
+    }
+
+    return false;
+}
+
+
