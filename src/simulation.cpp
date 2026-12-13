@@ -10,6 +10,7 @@
 
 
 namespace {
+    // validates the simulation time step and body state
     void validate_state(const std::vector<Body>& bodies, const double dt) {
         if (dt <= 0 || !std::isfinite(dt)) {
             throw std::invalid_argument("dt must be a positive and finite number");
@@ -31,6 +32,7 @@ namespace {
     }
 }
 
+// advances the simulation by one time step using the explicit Euler method
 void step_euler(std::vector<Body>& bodies, const double dt) {
     validate_state(bodies, dt);
     
