@@ -1,206 +1,104 @@
 # Graviton — Guia de CMake e Ninja
 
-Guia rápido de configuração, compilação e manutenção do projeto **Graviton** (C++20) pelo terminal.
+Execute os comandos na raiz do repositório. O CMake configura o projeto e gera as regras de compilação. O Ninja executa essas regras com o compilador escolhido. O CTest executa os testes já compilados.
 
-## 1. Quem faz o quê?
+## Ambiente de desenvolvimento
 
-| Ferramenta | Responsabilidade |
-|---|---|
-| **CMake** | Lê o `CMakeLists.txt`, configura o projeto e gera arquivos para um sistema de build. |
-| **Ninja** | Executa as tarefas de build e recompila apenas o necessário. |
-| **GCC (`g++`) / MSVC (`cl`)** | Compilam o código C++ e, com as ferramentas de linkedição, produzem o executável. |
+Use CMake 3.21 ou superior para os perfis compartilhados, Ninja e um compilador com suporte a C++20. O [CMakeLists.txt](../CMakeLists.txt) aceita CMake 3.20 para configuração manual. A versão 3.21 é exigida pelo [CMakePresets.json](../CMakePresets.json).
 
-Os arquivos têm funções diferentes:
+- **GCC com MinGW-w64** requer `g++` e `ninja` no `PATH`.
+- **MSVC** requer as ferramentas de C++ do Visual Studio ou Build Tools, o Windows SDK e o Ninja. Use o terminal de desenvolvimento x64 do Visual Studio. O perfil depende do ambiente externo para localizar `cl.exe`, o vinculador, os cabeçalhos e as bibliotecas.
 
-- `CMakeLists.txt`: define **o que construir**, os arquivos-fonte, o padrão C++ e as flags de compilação.
-- `CMakePresets.json`: define **como configurar e compilar** em diferentes ambientes (perfis compartilháveis).
-- `CMakeUserPresets.json`: opcional, para ajustes **pessoais**; normalmente não deve ser versionado.
-- `cmake-build-*/` e `build/`: pastas **geradas**, que não devem ser versionadas.
-
-> Execute os comandos abaixo na **raiz do repositório**, onde estão `CMakeLists.txt` e `CMakePresets.json`.
-
-## 2. Perfis do Graviton
-
-| Preset | Compilador | Tipo | Diretório de build |
-|---|---|---|---|
-| `gcc-debug` | GCC | Debug | `cmake-build-debug-gcc/` |
-| `gcc-release` | GCC | Release | `cmake-build-release-gcc/` |
-| `msvc-debug` | MSVC | Debug | `cmake-build-debug-msvc/` |
-| `msvc-release` | MSVC | Release | `cmake-build-release-msvc/` |
-
-Todos utilizam **Ninja**. Os perfis `Debug` favorecem a depuração; os perfis `Release` aplicam as otimizações padrão do CMake para cada compilador.
-
-## 3. Os comandos essenciais
-
-### Conferir a instalação
+Confira a instalação e liste os perfis de configuração e compilação.
 
 ```powershell
 cmake --version
-```
-
-Mostra a versão instalada do CMake.
-
-### Listar configurações disponíveis
-
-```powershell
+ninja --version
 cmake --list-presets
-```
-
-Lista os *configure presets* definidos em `CMakePresets.json`.
-
-### Configurar o projeto
-
-```powershell
-cmake --preset gcc-debug
-```
-
-Seleciona o compilador, o gerador Ninja, o tipo de build e o diretório de saída. **Configurar não é compilar.**
-
-### Compilar o projeto
-
-```powershell
-cmake --build --preset gcc-debug
-```
-
-Executa o build, usando as definições do *build preset* correspondente. Após configurar pela primeira vez, normalmente basta repetir esse comando quando o código mudar.
-
-### Executar os testes
-
-```powershell
-ctest --test-dir cmake-build-debug-gcc --output-on-failure
-```
-
-O CTest executa `graviton_tests`, que reúne nove grupos de testes. O projeto também gera a biblioteca estática reutilizável `graviton_core` e o executável de console `graviton`. Os testes são habilitados por padrão; se `BUILD_TESTING` estiver desativado no cache, reconfigure com `cmake --preset gcc-debug -DBUILD_TESTING=ON`.
-
-Para os demais perfis, use o diretório correspondente da tabela: `cmake-build-release-gcc`, `cmake-build-debug-msvc` ou `cmake-build-release-msvc`.
-
-### Listar presets de compilação
-
-```powershell
 cmake --build --list-presets
 ```
 
-Mostra os *build presets* disponíveis.
+## Perfis e diretórios
 
-## 4. Usando outros perfis
+Cada perfil usa o gerador Ninja e tem um diretório próprio. Debug facilita a depuração. Release usa as otimizações padrão do compilador definidas pelo CMake.
 
-Basta substituir o nome do preset:
+| Perfil | Compilador | Configuração | Diretório usado pelo CTest |
+|---|---|---|---|
+| `gcc-debug` | GCC | Debug | `cmake-build-debug-gcc` |
+| `gcc-release` | GCC | Release | `cmake-build-release-gcc` |
+| `msvc-debug` | MSVC | Debug | `cmake-build-debug-msvc` |
+| `msvc-release` | MSVC | Release | `cmake-build-release-msvc` |
 
-```powershell
-# GCC / Release
-cmake --preset gcc-release
-cmake --build --preset gcc-release
+Os perfis de configuração e compilação têm os mesmos nomes. Como o projeto não define perfis de teste, passe o diretório da última coluna a `ctest --test-dir`. O [README](../README.md#build-and-run-on-windows) reúne os comandos completos para os quatro perfis.
 
-# MSVC / Debug
-cmake --preset msvc-debug
-cmake --build --preset msvc-debug
+## Configurar, compilar e testar
 
-# MSVC / Release
-cmake --preset msvc-release
-cmake --build --preset msvc-release
-```
-
-**Atenção ao MSVC:** `cl.exe`, o linker e as bibliotecas do Visual Studio devem estar disponíveis em um ambiente preparado (por exemplo, o **x64 Native Tools Command Prompt for VS**). Um terminal PowerShell comum pode não ter esse ambiente configurado. No CLion, a toolchain do Visual Studio pode cuidar disso.
-
-## 5. Limpeza e solução de problemas
-
-### Limpar os produtos do build e recompilar
+O exemplo usa GCC em Debug. Na primeira execução, configure o diretório, compile os alvos, execute os testes e rode a demonstração de três corpos.
 
 ```powershell
-cmake --build --preset gcc-debug --clean-first
-```
-
-Solicita uma limpeza dos produtos de compilação antes de construir novamente. **Não é o mesmo que apagar o diretório inteiro ou redefinir o cache do CMake.**
-
-### Reconfigurar com cache novo
-
-```powershell
-cmake --fresh --preset gcc-debug
-```
-
-Recria o cache e os arquivos internos de configuração do CMake no diretório de build, sem apagar o código-fonte. Requer **CMake 3.24 ou superior**. É útil quando uma configuração anterior ficou inconsistente; pode não resolver uma troca de gerador/compilador num diretório já usado — nesse caso, prefira um diretório de build novo ou remova o antigo com cuidado.
-
-### Listar os alvos disponíveis no build Ninja
-
-Após configurar o preset `gcc-debug`:
-
-```powershell
-cmake --build cmake-build-debug-gcc --target help
-```
-
-Mostra os alvos de build disponíveis, incluindo `graviton_core`, `graviton`, `graviton_tests` (com `BUILD_TESTING` ativado) e alvos auxiliares gerados pelo Ninja.
-
-### Compilar apenas um alvo específico
-
-```powershell
-cmake --build --preset gcc-debug --target graviton
-```
-
-Útil para compilar apenas o executável e suas dependências; para compilar os testes, use o alvo `graviton_tests`.
-
-## 6. Flags de compilação: onde ficam?
-
-O `CMakeLists.txt` do Graviton já define C++20 e avisos por compilador:
-
-| GCC | MSVC |
-|---|---|
-| `-Wall` | `/W4` |
-| `-Wextra` | `/permissive-` |
-| `-Wpedantic` | `/Zc:__cplusplus` |
-| `-Wconversion` | `/utf-8` |
-| `-Wshadow` | — |
-
-Essas opções estão no **`CMakeLists.txt`**, não precisam ser repetidas no JSON. Debug e Release também recebem flags padrão da configuração escolhida. Neste estágio, não é necessário ativar manualmente `-ffast-math`, `-march=native`, LTO ou tratar todos os avisos como erros.
-
-## 7. O que versionar no GitHub?
-
-**Versionar:** `CMakeLists.txt`, `CMakePresets.json`, código em `src/`, cabeçalhos em `include/`, testes em `tests/` e documentação.
-
-**Não versionar:** diretórios `cmake-build-*/` e `build/`, caches, objetos, executáveis e `CMakeUserPresets.json`.
-
-O `.gitignore` atual já ignora as pastas `cmake-build-*/` e `build/`. Vale acrescentar `CMakeUserPresets.json` para evitar que ajustes locais sejam enviados acidentalmente.
-
-## 8. Configuração manual sem presets (para entender o mecanismo)
-
-É possível usar CMake sem `CMakePresets.json`:
-
-```powershell
-cmake -S . -B cmake-build-debug-gcc -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++
-cmake --build cmake-build-debug-gcc --parallel 22
-```
-
-- `-S .`: pasta dos fontes.
-- `-B ...`: pasta dos arquivos gerados.
-- `-G Ninja`: gerador.
-- `-D...`: variável de configuração no cache do CMake.
-- `--parallel 22`: limite de tarefas paralelas. É opcional; os presets de build compartilhados também definem 22 tarefas.
-
-Os presets apenas armazenam essas opções em um formato padronizado e reutilizável.
-
-## 9. Fluxo de trabalho recomendado
-
-**Primeira vez em uma máquina ou ao criar um diretório de build:**
-
-```powershell
-cmake --list-presets
 cmake --preset gcc-debug
 cmake --build --preset gcc-debug
 ctest --test-dir cmake-build-debug-gcc --output-on-failure
+.\cmake-build-debug-gcc\graviton.exe
 ```
 
-**Depois de editar código C++:**
+Depois de editar o código C++, repita a compilação e os testes. O Ninja recompila os arquivos afetados. O CTest usa o executável que estiver no diretório indicado.
+
+### Alvos
+
+| Alvo | Função |
+|---|---|
+| `graviton_core` | Biblioteca estática que implementa a simulação. |
+| `graviton` | Executável de console que usa a biblioteca. |
+| `graviton_tests` | Executável de testes que usa a mesma biblioteca, disponível com `BUILD_TESTING=ON`. |
+
+Para listar os alvos ou compilar apenas um executável e suas dependências, use `--target`.
 
 ```powershell
+cmake --build cmake-build-debug-gcc --target help
+cmake --build --preset gcc-debug --target graviton
+cmake --build --preset gcc-debug --target graviton_tests
+```
+
+### Interpretar os resultados
+
+O CMake registra apenas `graviton_tests` no CTest. O indicador `1/1` conta os testes registrados. Confira se o resultado é `Passed`. Use `ctest --test-dir cmake-build-debug-gcc -V` para ver o resultado de cada um dos [nove grupos](ROADMAP.md#automated-test-groups). Se algum grupo falhar, o executável retorna um código diferente de zero.
+
+Se o CTest não encontrar testes, confira o diretório e o valor de `BUILD_TESTING` no cache. A opção vem ativada por padrão. Para reativá-la em um diretório existente, configure e compile novamente.
+
+```powershell
+cmake --preset gcc-debug -DBUILD_TESTING=ON
 cmake --build --preset gcc-debug
 ctest --test-dir cmake-build-debug-gcc --output-on-failure
 ```
 
-**Para testar Release:**
+## Limpeza e solução de problemas
+
+- Para recompilar os produtos do projeto mantendo o cache, use `cmake --build --preset gcc-debug --clean-first`.
+- Para recriar o cache e os arquivos internos de configuração, use `cmake --fresh --preset gcc-debug` com CMake 3.24 ou superior. Em seguida, compile novamente.
+- Se o MSVC usar o vinculador errado, abra um terminal de desenvolvimento x64 e confira `where.exe cl` e `where.exe link`. Reconfigure o perfil MSVC nesse ambiente. Mantenha os diretórios de GCC e MSVC separados.
+
+## Opções de compilação e arquivos locais
+
+O `CMakeLists.txt` exige C++20, desativa extensões do compilador e aplica as opções abaixo à biblioteca e aos executáveis.
+
+| Compilador | Opções adicionais |
+|---|---|
+| GCC | `-Wall -Wextra -Wpedantic -Wconversion -Wshadow` |
+| MSVC | `/W4 /permissive- /Zc:__cplusplus /utf-8` |
+
+Mantenha os avisos sem tratá-los como erros na configuração de referência. Reserve fast-math, ajustes para a CPU local e LTO para experimentos que meçam o impacto na precisão e na portabilidade.
+
+Versione os arquivos de configuração compartilhados. Mantenha fora do Git os produtos de compilação, os caches e os ajustes pessoais em `CMakeUserPresets.json`. O [.gitignore](../.gitignore) já cobre `cmake-build-*/` e `build/`, mas não inclui `CMakeUserPresets.json`.
+
+## Configuração manual
+
+Para entender as opções de um perfil, configure o GCC em Debug em um diretório separado.
 
 ```powershell
-cmake --preset gcc-release
-cmake --build --preset gcc-release
-ctest --test-dir cmake-build-release-gcc --output-on-failure
+cmake -S . -B build/manual-gcc -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++
+cmake --build build/manual-gcc --parallel 22
+ctest --test-dir build/manual-gcc --output-on-failure
 ```
 
-> **Regra prática:** `cmake --preset ...` **configura**; `cmake --build --preset ...` **compila**. O Ninja executa a compilação, e GCC/MSVC processam o código C++.
+`-S` indica a pasta dos fontes, `-B` define a pasta de saída, `-G` escolhe o gerador e `-D` define variáveis no cache. O limite opcional de 22 tarefas em paralelo corresponde ao campo `jobs` dos perfis de compilação.

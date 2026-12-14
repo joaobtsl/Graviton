@@ -1,12 +1,12 @@
 # Graviton Roadmap
 
-The first usable version is a headless N-body simulator with explicit Euler. The primary performance milestone is portable CPU SIMD with runtime dispatch. The [specification](SPEC.md) defines the physical and numerical behavior. The graphical frontend can progress independently once it can call the core.
+The [specification](SPEC.md) defines the physical and numerical requirements. Portable CPU SIMD with runtime dispatch remains the primary performance goal. A graphical frontend can develop independently as a client of the headless core.
 
 ## 0. N-body core with explicit Euler
 
-**Complete.** The reusable `graviton_core` static library advances a collection of bodies with direct O(N²) gravity and explicit Euler, computing accelerations before updating state. It validates inputs and preserves state when the tested coincident-center error occurs. The `graviton` console client demonstrates three bodies; `graviton_tests` is registered with CTest.
+**Complete.** The reusable `graviton_core` static library advances a collection of bodies with direct O(N²) gravity and explicit Euler, computing accelerations before updating state. It validates inputs and preserves state when the tested coincident-center error occurs. The `graviton` console client demonstrates three bodies. CTest runs the [native test suite](../tests/simulation_tests.cpp).
 
-The nine automated test groups cover:
+### Automated test groups
 
 1. Free body.
 2. Two bodies.
@@ -16,7 +16,7 @@ The nine automated test groups cover:
 6. Invalid positions.
 7. Invalid velocities.
 8. Coincident centers.
-9. State preservation after an exception.
+9. State preservation after the coincident-center exception.
 
 ### Acceptance criteria
 
@@ -27,7 +27,7 @@ The nine automated test groups cover:
 
 ## 1. Diagnostics and integrators
 
-**Active milestone.** Implement in this order:
+**Active.** Implement the following tasks in order, starting with center of mass.
 
 1. Center of mass.
 2. Linear momentum.
@@ -38,7 +38,7 @@ The nine automated test groups cover:
 7. Velocity Verlet.
 8. Orbital verification, numerical convergence, and conservation diagnostics.
 
-**Complete when** all three methods run the same circular two-body case, the time-step refinement yields the expected orders over a common interval, and energy can be tracked over several orbits. Make Velocity Verlet the default once these checks pass.
+**Complete when** all three methods run the same circular two-body case, time-step refinement yields the [expected convergence orders](SPEC.md#verification) over a common interval, and energy can be tracked over several orbits. Make Velocity Verlet the default once these checks pass.
 
 ## 2. Configurable physics
 
@@ -54,13 +54,13 @@ Add seeded scenario generation and configurable trajectory sampling. In a Releas
 
 ## 4. SIMD and runtime CPU dispatch
 
-Start with the gravity calculation. Inspect compiler vectorization reports, then measure whether separate contiguous arrays for the x coordinates, y coordinates, and masses improve the calculation. Evaluate explicit SIMD where profiling indicates room for improvement. [GCC vectorization diagnostics](https://gcc.gnu.org/onlinedocs/gcc-15.1.0/gcc/Developer-Options.html) · [MSVC vectorization diagnostics](https://learn.microsoft.com/en-us/cpp/build/reference/qvec-report-auto-vectorizer-reporting-level)
+Follow the [SIMD and dispatch requirements](SPEC.md#cpu-simd-and-runtime-dispatch) for gravity evaluation. Inspect compiler vectorization reports, then measure whether separate contiguous arrays for the x coordinates, y coordinates, and masses improve the calculation. Evaluate explicit SIMD where profiling indicates room for improvement. [GCC vectorization diagnostics](https://gcc.gnu.org/onlinedocs/gcc-15.1.0/gcc/Developer-Options.html) · [MSVC vectorization diagnostics](https://learn.microsoft.com/en-us/cpp/build/reference/qvec-report-auto-vectorizer-reporting-level)
 
 ### Implementation order
 
 1. Retain the scalar `double` reference, record the portable x86-64 baseline, and establish a common gravity-kernel contract when a second implementation is introduced.
 2. Measure compiler autovectorization and memory-layout changes against the baseline.
-3. Implement and verify an explicit AVX2 gravity kernel. Evaluate an AVX-512 kernel under the same conditions; keep additional variants such as explicit SSE2 only when justified by measurements.
+3. Implement and verify an explicit AVX2 gravity kernel. Evaluate an AVX-512 kernel under the same conditions. Keep additional variants such as explicit SSE2 only when justified by measurements.
 4. Isolate ISA-specific compilation settings in CMake for GCC and MSVC. Keep startup, dispatch, and fallback compatible with the baseline.
 5. Implement CPU/OS feature detection (CPUID and, when applicable, OSXSAVE/XGETBV), one-time runtime selection, backend reporting, and a safe explicit override for verification and benchmarks.
 6. Test dispatch, fallback, numerical equivalence, and binary compatibility. Compare supported kernels and use the results to establish the automatic selection policy.
@@ -68,8 +68,8 @@ Start with the gravity calculation. Inspect compiler vectorization reports, then
 ### Acceptance criteria
 
 - Every enabled kernel agrees with the scalar reference within the specified tolerances for accelerations and short runs, including partial SIMD blocks, softening, self-interaction exclusion, and the specified coincident-center error behavior.
-- The portable executable starts and runs without AVX2 or AVX-512, selects only supported kernels, and falls back safely. Synthetic feature tests include missing OS state support; a baseline-compatible CPU or feature-masked environment verifies actual execution. Record tested environments and any compatibility gaps.
-- Supported backends can be selected explicitly and reported; unsupported overrides are rejected before executing their instructions.
+- The portable executable starts and runs without AVX2 or AVX-512, selects only supported kernels, and falls back safely. Synthetic feature tests include missing OS state support. A baseline-compatible CPU or feature-masked environment verifies actual execution. Record tested environments and any compatibility gaps.
+- Supported backends can be selected explicitly and reported. Unsupported overrides are rejected before executing their instructions.
 - Report speedups against both the scalar control and the normal Release build using the same inputs and precision. Record hardware, ISA, compiler flags, selected kernel, and numerical error. Retain specialized kernels based on measured value, not vector width alone.
 
 **Complete when** the numerical, dispatch, portability, and benchmarking criteria pass. CUDA and multithreading remain separate optional experiments.
