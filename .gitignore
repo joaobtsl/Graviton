@@ -8,6 +8,7 @@ CMakeCache.txt
 cmake_install.cmake
 Makefile
 compile_commands.json
+CMakeUserPresets.json
 
 # CLion / JetBrains
 .idea/
@@ -19,6 +20,13 @@ compile_commands.json
 # Object files
 *.o
 *.obj
+
+# Libraries
+*.a
+*.lib
+*.dll
+*.so
+*.dylib
 
 # Debug files
 *.pdb

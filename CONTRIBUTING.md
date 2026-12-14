@@ -67,6 +67,8 @@ To format just the include block, select a line containing an include. For examp
 
 [CMakeLists.txt](CMakeLists.txt) defines targets, source lists, public include paths, and compiler options. [CMakePresets.json](CMakePresets.json) pairs each configure preset with a build preset of the same name. Use `cmake --list-presets` to list configurations.
 
+Shared build presets do not set a job count. To choose one locally, pass `--parallel 4` to `cmake --build` or set `CMAKE_BUILD_PARALLEL_LEVEL` in your environment. Without a local setting, the native build tool chooses its default.
+
 Configure once per compiler and build type. After a source edit, rebuild the affected targets before running CTest. For a quick check of the core and its tests in an existing GCC Debug build, run the following from the repository root.
 
 ```powershell

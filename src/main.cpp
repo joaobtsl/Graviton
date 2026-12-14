@@ -18,17 +18,17 @@ int main() {
     std::vector<Body> bodies{
         {1000.0, {-10.0, 0.0}, {0.0, 0.0}},
         {1000.0, {0.0, 0.0}, {0.0, 0.0}},
-        {1000.0, {10.0, 0.0}, {0.0, 0.0}}
-    };
-    
+        {1000.0, {10.0, 0.0}, {0.0, 0.0}}};
+
     std::cout << std::setprecision(15);
     std::cout << "Inicio da simulacao";
-    
+
     for (int i = 0; i < 2; i++) {
         std::cout << "\n\nRodada: " << i << "\n";
-        
-        for (const Body& body : bodies) {
-            std::cout << "body_a\n" << "Posicao: ";
+
+        for (const Body &body : bodies) {
+            std::cout << "body_a\n"
+                      << "Posicao: ";
             print_vector(body.position);
             std::cout << "Velocidade: ";
             print_vector(body.velocity);
@@ -36,7 +36,7 @@ int main() {
 
         try {
             step_euler(bodies, time_delta);
-        } catch (const std::exception& e) {
+        } catch (const std::exception &e) {
             std::cerr << "Error: " << e.what() << "\n\n";
             return 1;
         }

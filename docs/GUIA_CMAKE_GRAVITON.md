@@ -29,7 +29,7 @@ Cada perfil usa o gerador Ninja e tem um diretório próprio. Debug facilita a d
 | `msvc-debug` | MSVC | Debug | `cmake-build-debug-msvc` |
 | `msvc-release` | MSVC | Release | `cmake-build-release-msvc` |
 
-Os perfis de configuração e compilação têm os mesmos nomes. Como o projeto não define perfis de teste, passe o diretório da última coluna a `ctest --test-dir`. O [README](../README.md#build-and-run-on-windows) reúne os comandos completos para os quatro perfis.
+Os perfis de configuração e compilação têm os mesmos nomes. Eles não fixam o paralelismo de compilação. Para definir um limite local, use, por exemplo, `cmake --build --preset gcc-debug --parallel 4` ou defina `CMAKE_BUILD_PARALLEL_LEVEL` no ambiente. Como o projeto não define perfis de teste, passe o diretório da última coluna a `ctest --test-dir`. O [README](../README.md#build-and-run-on-windows) reúne os comandos completos para os quatro perfis.
 
 ## Configurar, compilar e testar
 
@@ -89,7 +89,7 @@ O `CMakeLists.txt` exige C++20, desativa extensões do compilador e aplica as op
 
 Mantenha os avisos sem tratá-los como erros na configuração de referência. Reserve fast-math, ajustes para a CPU local e LTO para experimentos que meçam o impacto na precisão e na portabilidade.
 
-Versione os arquivos de configuração compartilhados. Mantenha fora do Git os produtos de compilação, os caches e os ajustes pessoais em `CMakeUserPresets.json`. O [.gitignore](../.gitignore) já cobre `cmake-build-*/` e `build/`, mas não inclui `CMakeUserPresets.json`.
+Versione os arquivos de configuração compartilhados. O [.gitignore](../.gitignore) cobre `CMakeUserPresets.json`, diretórios de compilação e extensões de bibliotecas estáticas e compartilhadas.
 
 ## Configuração manual
 
@@ -97,8 +97,8 @@ Para entender as opções de um perfil, configure o GCC em Debug em um diretóri
 
 ```powershell
 cmake -S . -B build/manual-gcc -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++
-cmake --build build/manual-gcc --parallel 22
+cmake --build build/manual-gcc --parallel 4
 ctest --test-dir build/manual-gcc --output-on-failure
 ```
 
-`-S` indica a pasta dos fontes, `-B` define a pasta de saída, `-G` escolhe o gerador e `-D` define variáveis no cache. O limite opcional de 22 tarefas em paralelo corresponde ao campo `jobs` dos perfis de compilação.
+`-S` indica a pasta dos fontes, `-B` define a pasta de saída, `-G` escolhe o gerador e `-D` define variáveis no cache. O limite de quatro tarefas é apenas um exemplo local.

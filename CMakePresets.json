@@ -58,23 +58,19 @@
     "buildPresets": [
         {
             "name": "gcc-debug",
-            "configurePreset": "gcc-debug",
-            "jobs": 22
+            "configurePreset": "gcc-debug"
         },
         {
             "name": "gcc-release",
-            "configurePreset": "gcc-release",
-            "jobs": 22
+            "configurePreset": "gcc-release"
         },
         {
             "name": "msvc-debug",
-            "configurePreset": "msvc-debug",
-            "jobs": 22
+            "configurePreset": "msvc-debug"
         },
         {
             "name": "msvc-release",
-            "configurePreset": "msvc-release",
-            "jobs": 22
+            "configurePreset": "msvc-release"
         }
     ]
 }

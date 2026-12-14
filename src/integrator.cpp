@@ -8,12 +8,12 @@ Vector2 update_velocity(Vector2 velocity, Vector2 acceleration, double time_step
 
     new_velocity.x = velocity.x + acceleration.x * time_step;
     new_velocity.y = velocity.y + acceleration.y * time_step;
-    
+
     return new_velocity;
 }
 
 
-// returns the updated postion of a body using the explicit Euler method
+// returns the updated position of a body using the explicit Euler method
 Vector2 update_position(Vector2 position, Vector2 velocity, double time_step) {
     Vector2 new_position{position.x, position.y};
 
