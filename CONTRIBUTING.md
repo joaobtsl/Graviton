@@ -41,9 +41,12 @@ Follow Include What You Use (IWYU). Each source and header directly includes the
 Sort alphabetically within each group using case-sensitive ordering. Omit empty groups and separate adjacent groups with exactly one blank line.
 
 1. The source file's matching header, when present, in double quotes.
-2. C++ standard library headers in angle brackets.
-3. Third-party headers in angle brackets.
-4. Other project headers in double quotes.
+2. C standard library headers and their C++ equivalents in angle brackets, such as `<cmath>` and `<cstddef>`.
+3. Native C++ standard library headers in angle brackets, such as `<algorithm>` and `<vector>`.
+4. Third-party headers in angle brackets.
+5. Other project headers in double quotes.
+
+Prefer C++ wrappers such as `<cmath>` over legacy C headers such as `<math.h>`.
 
 For example, [src/physics.cpp](src/physics.cpp) uses `Body` and `Vector2` directly, even though its matching header also includes their declarations.
 
@@ -56,7 +59,7 @@ For example, [src/physics.cpp](src/physics.cpp) uses `Body` and `Vector2` direct
 #include "vector2.hpp"
 ```
 
-The formatter matches the source basename, recognizes an explicit list of standard headers, and treats other angle-bracket includes as third-party headers. Update the list when adopting an unlisted standard header. Review direct dependencies separately.
+The formatter matches the source basename and uses explicit lists for C library headers and native C++ standard headers. It treats other angle-bracket includes as third-party headers. Update the appropriate list when adopting an unlisted standard header. Review direct dependencies separately.
 
 To format just the include block, select a line containing an include. For example, run `clang-format --sort-includes --lines=1:1 -i src/physics.cpp`. Adjust the line number for a leading comment or `#pragma once` and review the diff.
 

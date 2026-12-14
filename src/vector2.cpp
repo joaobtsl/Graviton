@@ -1,6 +1,7 @@
 #include "vector2.hpp"
 
 #include <cmath>
+
 #include <iostream>
 
 
