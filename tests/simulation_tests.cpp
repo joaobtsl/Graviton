@@ -26,6 +26,10 @@ bool test_invalid_position();
 bool test_invalid_velocity();
 bool reject_invalid_velocity(Vector2 velocity);
 
+bool test_coincident_center();
+
+bool test_state_preservation();
+
 
 using TestFunction = bool (*)();
 struct TestCase {
@@ -42,7 +46,9 @@ int main() {
         {"Invalid mass", test_invalid_mass},
         {"Invalid dt", test_invalid_dt},
         {"Invalid position", test_invalid_position},
-        {"Invalid velocity", test_invalid_velocity}
+        {"Invalid velocity", test_invalid_velocity},
+        {"Coincident centers", test_coincident_center},
+        {"State preservation", test_state_preservation}
     };
 
     std::size_t errors = 0;
@@ -166,6 +172,7 @@ bool test_three_bodies() {
 }
 
 
+// returns whether invalid body masses are rejected
 bool test_invalid_mass() {
     const bool mass_zero = reject_invalid_mass(0.0);
     const bool mass_negative = reject_invalid_mass(-1000.0);
@@ -176,6 +183,7 @@ bool test_invalid_mass() {
 }
 
 
+// returns whether the simulation rejects the given invalid mass
 bool reject_invalid_mass(double mass) {
     std::vector<Body> body{
         {mass, {0.0, 0.0}, {0.0, 0.0}}
@@ -195,6 +203,7 @@ bool reject_invalid_mass(double mass) {
 }
 
 
+// returns whether invalid time steps are rejected
 bool test_invalid_dt() {
     const bool dt_zero = reject_invalid_dt(0.0);
     const bool dt_negative = reject_invalid_dt(-1.0);
@@ -205,6 +214,7 @@ bool test_invalid_dt() {
 }
 
 
+// returns whether the simulation rejects the given invalid time step
 bool reject_invalid_dt(double dt) {
     std::vector<Body> body{
         {1000.0, {0.0, 0.0}, {0.0, 0.0}}
@@ -222,6 +232,7 @@ bool reject_invalid_dt(double dt) {
 }
 
 
+// returns whether non-finite body positions are rejected
 bool test_invalid_position() {
     const double infinity = std::numeric_limits<double>::infinity();
     const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -235,6 +246,7 @@ bool test_invalid_position() {
 }
 
 
+// returns whether the simulation rejects the given invalid position
 bool reject_invalid_position(Vector2 position) {
     std::vector<Body> body{
         {1000.0, position, {0.0, 0.0}}
@@ -254,6 +266,7 @@ bool reject_invalid_position(Vector2 position) {
 }
 
 
+// returns whether non-finite body velocities are rejected
 bool test_invalid_velocity() {
     const double infinity = std::numeric_limits<double>::infinity();
     const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -267,6 +280,7 @@ bool test_invalid_velocity() {
 }
 
 
+// returns whether the simulation rejects the given invalid velocity
 bool reject_invalid_velocity(Vector2 velocity) {
     std::vector<Body> body{
         {1000.0, {0.0, 0.0}, velocity}
@@ -277,6 +291,62 @@ bool reject_invalid_velocity(Vector2 velocity) {
     try {
         step_euler(body, dt);
     } catch (const std::invalid_argument&) {
+        return true;
+    } catch (...) {
+        return false;
+    }
+
+    return false;
+}
+
+
+bool test_coincident_center() {
+    std::vector<Body> bodies{
+        {1000.0, {5.0, 5.0}, {0.0, 0.0}},
+        {2000.0, {5.0, 5.0}, {0.0, 0.0}}
+    };
+
+    const double dt = 1.0;
+
+    try {
+        step_euler(bodies, dt);
+    } catch (const std::domain_error&) {
+        return true;
+    } catch (...) {
+        return false;
+    }
+
+    return false;
+}
+
+
+bool test_state_preservation() {
+    std::vector<Body> bodies{
+        {1000.0, {0.0, 0.0}, {2.0, 3.0}},
+        {2000.0, {10.0, 0.0}, {1.0, 2.0}},
+        {3000.0, {10.0, 0.0}, {3.0, 4.0}}
+    };
+
+    const std::vector<Body> original = bodies;
+    const double dt = 1.0;
+
+    try {
+        step_euler(bodies, dt);
+    } catch (const std::domain_error&) {
+        if(bodies.size() != original.size()) {
+            return false;
+        }
+        
+        for (std::size_t i = 0; i < bodies.size(); i++) {
+            if (bodies[i].mass != original[i].mass ||
+            bodies[i].position.x != original[i].position.x ||
+            bodies[i].position.y != original[i].position.y ||
+            bodies[i].velocity.x != original[i].velocity.x ||
+            bodies[i].velocity.y != original[i].velocity.y) {
+                return false;
+            }
+        }
+
         return true;
     } catch (...) {
         return false;
