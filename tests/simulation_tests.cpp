@@ -300,6 +300,7 @@ bool reject_invalid_velocity(Vector2 velocity) {
 }
 
 
+// returns whether coincident body centers are rejected
 bool test_coincident_center() {
     std::vector<Body> bodies{
         {1000.0, {5.0, 5.0}, {0.0, 0.0}},
@@ -320,6 +321,7 @@ bool test_coincident_center() {
 }
 
 
+// returns whether the simulation state is preserved after an error
 bool test_state_preservation() {
     std::vector<Body> bodies{
         {1000.0, {0.0, 0.0}, {2.0, 3.0}},
