@@ -1,6 +1,7 @@
 #pragma once
 
 #include "body.hpp"
+#include "vector2.hpp"
 
 // declarations
 // requires positive, finite masses and distinct body positions

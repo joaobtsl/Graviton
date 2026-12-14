@@ -1,5 +1,7 @@
 #include "integrator.hpp"
 
+#include "vector2.hpp"
+
 // returns the updated velocity of a body using the explicit Euler method
 Vector2 update_velocity(Vector2 velocity, Vector2 acceleration, double time_step) {
     Vector2 new_velocity{velocity.x, velocity.y};

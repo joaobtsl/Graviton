@@ -1,12 +1,14 @@
 #include "simulation.hpp"
-#include "vector2.hpp"
-#include "physics.hpp"
-#include "integrator.hpp"
 
-#include <vector>
+#include <cmath>
 #include <cstddef>
 #include <stdexcept>
-#include <cmath>
+#include <vector>
+
+#include "body.hpp"
+#include "integrator.hpp"
+#include "physics.hpp"
+#include "vector2.hpp"
 
 
 namespace {

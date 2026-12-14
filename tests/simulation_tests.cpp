@@ -1,12 +1,13 @@
+#include <cmath>
+#include <cstddef>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <vector>
+
 #include "body.hpp"
 #include "simulation.hpp"
-
-#include <cmath>
-#include <vector>
-#include <iostream>
-#include <cstddef>
-#include <stdexcept>
-#include <limits>
+#include "vector2.hpp"
 
 
 bool almost_equal(double actual, double expected, double atol, double rtol);

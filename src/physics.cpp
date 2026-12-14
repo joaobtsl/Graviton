@@ -2,6 +2,9 @@
 
 #include <stdexcept>
 
+#include "body.hpp"
+#include "vector2.hpp"
+
 constexpr double G = 6.67430e-11;
 
 

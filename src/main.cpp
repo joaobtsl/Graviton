@@ -1,14 +1,14 @@
 //
 // Created by joaob on 03 out. 2026.
 //
-#include "vector2.hpp"
+#include <exception>
+#include <iomanip>
+#include <iostream>
+#include <vector>
+
 #include "body.hpp"
 #include "simulation.hpp"
-
-#include <vector>
-#include <iostream>
-#include <iomanip>
-#include <exception>
+#include "vector2.hpp"
 
 
 const double time_delta = 1;

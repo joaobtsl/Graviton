@@ -1,8 +1,8 @@
 #pragma once
 
-#include "body.hpp"
-
 #include <vector>
+
+#include "body.hpp"
 
 // declarations
 void step_euler(std::vector<Body>& bodies, const double dt);
