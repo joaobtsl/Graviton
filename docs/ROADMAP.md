@@ -4,9 +4,19 @@ The first usable version is a headless N-body simulator with explicit Euler. The
 
 ## 0. N-body core with explicit Euler
 
-**In progress.** The [console prototype](../src/main.cpp) accumulates gravity over a body collection and advances it with explicit Euler. The demonstration initializes two bodies and prints their final separation.
+**Complete.** The reusable `graviton_core` static library advances a collection of bodies with direct O(N²) gravity and explicit Euler, computing accelerations before updating state. It validates inputs and preserves state when the tested coincident-center error occurs. The `graviton` console client demonstrates three bodies; `graviton_tests` is registered with CTest.
 
-**Next task.** Extract the simulation step from `main.cpp` into the core. Pass the body collection and time step in, and keep scenario setup and output in the executable. Compute all accelerations from the same positions before updating the bodies. Apply the [minimum input rules](SPEC.md#state-and-gravity).
+The nine automated test groups cover:
+
+1. Free body.
+2. Two bodies.
+3. Three symmetric bodies.
+4. Invalid masses.
+5. Invalid time steps.
+6. Invalid positions.
+7. Invalid velocities.
+8. Coincident centers.
+9. State preservation after an exception.
 
 ### Acceptance criteria
 
@@ -17,7 +27,16 @@ The first usable version is a headless N-body simulator with explicit Euler. The
 
 ## 1. Diagnostics and integrators
 
-Add center of mass, energy, linear momentum, and angular momentum measurements. Implement semi-implicit Euler, then Velocity Verlet. Expose integrator selection after the second implementation.
+**Active milestone.** Implement in this order:
+
+1. Center of mass.
+2. Linear momentum.
+3. Angular momentum.
+4. Kinetic, gravitational potential, and total energy.
+5. Semi-implicit Euler.
+6. Integrator selection.
+7. Velocity Verlet.
+8. Orbital verification, numerical convergence, and conservation diagnostics.
 
 **Complete when** all three methods run the same circular two-body case, the time-step refinement yields the expected orders over a common interval, and energy can be tracked over several orbits. Make Velocity Verlet the default once these checks pass.
 

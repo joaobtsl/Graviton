@@ -6,6 +6,7 @@
 #include <iostream>
 #include <cstddef>
 #include <stdexcept>
+#include <limits>
 
 
 bool almost_equal(double actual, double expected, double atol, double rtol);

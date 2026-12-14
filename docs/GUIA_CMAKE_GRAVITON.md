@@ -64,6 +64,16 @@ cmake --build --preset gcc-debug
 
 Executa o build, usando as definições do *build preset* correspondente. Após configurar pela primeira vez, normalmente basta repetir esse comando quando o código mudar.
 
+### Executar os testes
+
+```powershell
+ctest --test-dir cmake-build-debug-gcc --output-on-failure
+```
+
+O CTest executa `graviton_tests`, que reúne nove grupos de testes. O projeto também gera a biblioteca estática reutilizável `graviton_core` e o executável de console `graviton`. Os testes são habilitados por padrão; se `BUILD_TESTING` estiver desativado no cache, reconfigure com `cmake --preset gcc-debug -DBUILD_TESTING=ON`.
+
+Para os demais perfis, use o diretório correspondente da tabela: `cmake-build-release-gcc`, `cmake-build-debug-msvc` ou `cmake-build-release-msvc`.
+
 ### Listar presets de compilação
 
 ```powershell
@@ -118,7 +128,7 @@ Após configurar o preset `gcc-debug`:
 cmake --build cmake-build-debug-gcc --target help
 ```
 
-Mostra os alvos de build disponíveis, incluindo o executável `graviton` e alvos auxiliares gerados pelo Ninja.
+Mostra os alvos de build disponíveis, incluindo `graviton_core`, `graviton`, `graviton_tests` (com `BUILD_TESTING` ativado) e alvos auxiliares gerados pelo Ninja.
 
 ### Compilar apenas um alvo específico
 
@@ -126,7 +136,7 @@ Mostra os alvos de build disponíveis, incluindo o executável `graviton` e alvo
 cmake --build --preset gcc-debug --target graviton
 ```
 
-Útil quando o projeto passar a ter múltiplos executáveis, bibliotecas ou testes.
+Útil para compilar apenas o executável e suas dependências; para compilar os testes, use o alvo `graviton_tests`.
 
 ## 6. Flags de compilação: onde ficam?
 
@@ -144,7 +154,7 @@ Essas opções estão no **`CMakeLists.txt`**, não precisam ser repetidas no JS
 
 ## 7. O que versionar no GitHub?
 
-**Versionar:** `CMakeLists.txt`, `CMakePresets.json`, código em `src/`, futuros cabeçalhos em `include/`, testes em `tests/` e documentação.
+**Versionar:** `CMakeLists.txt`, `CMakePresets.json`, código em `src/`, cabeçalhos em `include/`, testes em `tests/` e documentação.
 
 **Não versionar:** diretórios `cmake-build-*/` e `build/`, caches, objetos, executáveis e `CMakeUserPresets.json`.
 
@@ -163,7 +173,7 @@ cmake --build cmake-build-debug-gcc --parallel 22
 - `-B ...`: pasta dos arquivos gerados.
 - `-G Ninja`: gerador.
 - `-D...`: variável de configuração no cache do CMake.
-- `--parallel 22`: limite de tarefas paralelas. É opcional; os presets compartilhados podem deixar a escolha para o Ninja.
+- `--parallel 22`: limite de tarefas paralelas. É opcional; os presets de build compartilhados também definem 22 tarefas.
 
 Os presets apenas armazenam essas opções em um formato padronizado e reutilizável.
 
@@ -175,12 +185,14 @@ Os presets apenas armazenam essas opções em um formato padronizado e reutiliz�
 cmake --list-presets
 cmake --preset gcc-debug
 cmake --build --preset gcc-debug
+ctest --test-dir cmake-build-debug-gcc --output-on-failure
 ```
 
 **Depois de editar código C++:**
 
 ```powershell
 cmake --build --preset gcc-debug
+ctest --test-dir cmake-build-debug-gcc --output-on-failure
 ```
 
 **Para testar Release:**
@@ -188,6 +200,7 @@ cmake --build --preset gcc-debug
 ```powershell
 cmake --preset gcc-release
 cmake --build --preset gcc-release
+ctest --test-dir cmake-build-release-gcc --output-on-failure
 ```
 
 > **Regra prática:** `cmake --preset ...` **configura**; `cmake --build --preset ...` **compila**. O Ninja executa a compilação, e GCC/MSVC processam o código C++.

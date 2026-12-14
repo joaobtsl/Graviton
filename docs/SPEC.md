@@ -1,6 +1,6 @@
 # Graviton Specification
 
-**Revision 0.4.0 · 2026-11-28**
+**Revision 0.5.0 · 2026-12-13**
 
 Graviton is a personal C++20 project for simulating Newtonian gravity in two dimensions, comparing how numerical methods evolve the same system, and measuring how CPU vectorization affects performance. This specification describes the intended behavior of the core. The [README](../README.md) describes the current implementation. The [roadmap](ROADMAP.md) defines the delivery order.
 
@@ -42,7 +42,7 @@ Use SI units internally. The minimum core accepts finite positions and velocitie
 a_ij = G * m_j * d_ij / (dot(d_ij, d_ij) + epsilon^2)^(3/2)
 ```
 
-Use `G = 6.67430e-11` m³ kg⁻¹ s⁻² and a finite, nonnegative `epsilon` in meters. The direct all-pairs calculation takes O(N²) work per force evaluation. With `epsilon = 0`, it signals an error if distinct bodies have coincident centers at a force evaluation. Positive `epsilon` applies Plummer softening. [Softening and direct N-body gravity](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-31-fast-n-body-simulation-cuda)
+Use `G = 6.67430e-11` m³ kg⁻¹ s⁻² and a finite, nonnegative `epsilon` in meters. The direct all-pairs calculation takes O(N²) work per force evaluation. The current implementation has `epsilon = 0` and signals an error if distinct bodies have coincident centers at a force evaluation. Configurable positive `epsilon` will apply Plummer softening in a later milestone. [Softening and direct N-body gravity](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-31-fast-n-body-simulation-cuda)
 
 Fixed bodies contribute to the acceleration of mobile bodies and retain their positions. When enabled, the uniform external acceleration adds the same vector to the acceleration of each mobile body.
 
@@ -73,7 +73,7 @@ Each run uses a fixed, configurable time step `dt` in seconds. Store the physica
 | 2 | Semi-implicit Euler | Update velocity first, then use the new velocity to update position. | 1 |
 | 3 | Velocity Verlet | Use the initial acceleration to advance position, reevaluate acceleration at the new positions, and update velocity using the average of the two accelerations. | 2 |
 
-Explicit Euler is the initial default. Velocity Verlet becomes the default after the orbital verification milestone. If acceleration is reused between Verlet steps, invalidate it when positions, sources, or force parameters change outside normal integration. [Update rules and convergence order](https://fab.cba.mit.edu/classes/864.23/people/Erik/verlet-integration/) · [Long-time behavior of Störmer–Verlet](https://www.math.mcgill.ca/gantumur/docs/down/gniverlet.pdf)
+Explicit Euler is currently the only implemented integrator. Velocity Verlet becomes the default after the orbital verification milestone. If acceleration is reused between Verlet steps, invalidate it when positions, sources, or force parameters change outside normal integration. [Update rules and convergence order](https://fab.cba.mit.edu/classes/864.23/people/Erik/verlet-integration/) · [Long-time behavior of Störmer–Verlet](https://www.math.mcgill.ca/gantumur/docs/down/gniverlet.pdf)
 
 ## Core architecture and build requirements
 
@@ -94,9 +94,15 @@ Explicit Euler is the initial default. Velocity Verlet becomes the default after
 | NFR-013 | Isolate ISA-specific code and compiler flags from the baseline build. Detect required CPU and OS features before executing an accelerated kernel. |
 | NFR-014 | Make the selected backend observable and allow supported backends, including the scalar reference, to be explicitly selected for testing and benchmarking. Reject unsupported selections safely. |
 
-The core accepts initial state and configuration, advances the world by discrete steps, and exposes simulation time, state, and diagnostics to callers. Keep gravity evaluation, numerical integration, collision response, and diagnostics independently testable. Add a reusable simulation step before introducing a general integrator or backend interface.
+The implemented `graviton_core` static library exposes `step_euler`, which takes a body collection and a time step. The console executable and native test executable link the library as separate clients. The current interface does not maintain a simulation clock or expose diagnostics; those remain future requirements. Keep gravity evaluation, numerical integration, collision response, and diagnostics independently testable. Introduce a general integrator or backend interface when additional implementations justify it.
 
-The terminal demonstration and the graphical frontend are clients of the core. Frontends own rendering, input, and display timing. The core owns the simulation clock and physics.
+The terminal demonstration and a future graphical frontend are clients of the core. Frontends own rendering, input, and display timing; simulation time and physics belong in the core as the interface develops.
+
+### Current validation and exception behavior
+
+`step_euler` requires a finite positive time step and finite position and velocity components; violations throw `std::invalid_argument`. Masses must be finite and positive; violations throw `std::domain_error`. Coincident centers detected during gravity evaluation also throw `std::domain_error`. Direct gravity helpers have documented preconditions and are not substitutes for step validation.
+
+Validation and all acceleration calculations occur before bodies are updated. Thus validation errors and a detected coincident-center error leave the input body collection unchanged. The tests exercise preservation for a coincident-center error; this is not a guarantee of finite results for every finite input or a general guarantee for future algorithms.
 
 ### CPU SIMD and runtime dispatch
 
@@ -111,6 +117,8 @@ These requirements apply to the SIMD milestone, not the initial core. The dispat
 
 ## Verification
 
+- The current suite uses native C++ without an external testing framework. With `BUILD_TESTING` enabled, CTest runs `graviton_tests`, which executes nine groups and returns a nonzero status on failure.
+- The current one-step numerical checks use `atol = 1e-15` and `rtol = 1e-12` with the comparison below. Non-finite values and invalid tolerances are rejected by the comparison helper.
 - Verify vector operations, attraction direction and magnitude, free motion, and a symmetric three-body case with analytical results.
 - Compare integrators against the analytical solution of a circular two-body orbit over the same simulated interval at `dt`, `dt / 2`, and `dt / 4`. In the convergence regime, halving `dt` should reduce the error by roughly two for either Euler method and four for Velocity Verlet.
 - For isolated systems of mobile bodies without mergers, track center of mass, linear momentum, angular momentum, and total energy as appropriate. Use a potential consistent with the selected gravity model.
@@ -120,7 +128,7 @@ These requirements apply to the SIMD milestone, not the initial core. The dispat
 
 ## Open decisions
 
-The simultaneous-contact policy, trajectory retention policy, scenario persistence format, and test framework will be selected when the relevant milestones need them. The frontend owns the choice of GUI framework.
+The simultaneous-contact policy, trajectory retention policy, and scenario persistence format will be selected when the relevant milestones need them. The frontend owns the choice of GUI framework.
 
 ## Revision history
 
@@ -130,3 +138,4 @@ The simultaneous-contact policy, trajectory retention policy, scenario persisten
 | 0.2.0 | 2026-11-15 | Recorded the build system, compiler policy, and incremental core design. |
 | 0.3.0 | 2026-11-25 | Defined the N-body minimum, numerical reference, integration sequence, and performance goals. Moved implementation milestones to the roadmap. |
 | 0.4.0 | 2026-11-28 | Defined the portable x86-64 baseline, ISA-specific kernels, CPU/OS feature detection, runtime dispatch, and compatibility verification. |
+| 0.5.0 | 2026-12-13 | Recorded the Milestone 0 library, validation, exception behavior, and native CTest verification. |
