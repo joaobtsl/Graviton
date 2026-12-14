@@ -20,6 +20,12 @@ bool reject_invalid_mass(double mass);
 bool test_invalid_dt();
 bool reject_invalid_dt(double dt);
 
+bool reject_invalid_position(Vector2 position);
+bool test_invalid_position();
+
+bool test_invalid_velocity();
+bool reject_invalid_velocity(Vector2 velocity);
+
 
 using TestFunction = bool (*)();
 struct TestCase {
@@ -33,7 +39,10 @@ int main() {
         {"Free body", test_free_body},
         {"Two bodies", test_two_bodies},
         {"Three bodies", test_three_bodies},
-        {"Invalid mass", test_invalid_mass}
+        {"Invalid mass", test_invalid_mass},
+        {"Invalid dt", test_invalid_dt},
+        {"Invalid position", test_invalid_position},
+        {"Invalid velocity", test_invalid_velocity}
     };
 
     std::size_t errors = 0;
@@ -186,3 +195,92 @@ bool reject_invalid_mass(double mass) {
 }
 
 
+bool test_invalid_dt() {
+    const bool dt_zero = reject_invalid_dt(0.0);
+    const bool dt_negative = reject_invalid_dt(-1.0);
+    const bool dt_infinity = reject_invalid_dt(std::numeric_limits<double>::infinity());
+    const bool dt_NaN = reject_invalid_dt(std::numeric_limits<double>::quiet_NaN());
+
+    return dt_zero && dt_negative && dt_infinity && dt_NaN;
+}
+
+
+bool reject_invalid_dt(double dt) {
+    std::vector<Body> body{
+        {1000.0, {0.0, 0.0}, {0.0, 0.0}}
+    };
+
+    try {
+        step_euler(body, dt);
+    } catch (const std::invalid_argument&) {
+        return true;
+    } catch (...) {
+        return false;
+    }
+
+    return false;
+}
+
+
+bool test_invalid_position() {
+    const double infinity = std::numeric_limits<double>::infinity();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    const bool infX_zeroY = reject_invalid_position({infinity, 0.0});
+    const bool zeroX_infY = reject_invalid_position({0.0, infinity});
+    const bool NaNX_zeroY = reject_invalid_position({nan, 0.0});
+    const bool zeroX_NaNY = reject_invalid_position({0.0, nan});
+
+    return infX_zeroY && zeroX_infY && NaNX_zeroY && zeroX_NaNY;
+}
+
+
+bool reject_invalid_position(Vector2 position) {
+    std::vector<Body> body{
+        {1000.0, position, {0.0, 0.0}}
+    };
+
+    const double dt = 1.0;
+
+    try {
+        step_euler(body, dt);
+    } catch (const std::invalid_argument&) {
+        return true;
+    } catch (...) {
+        return false;
+    }
+
+    return false;
+}
+
+
+bool test_invalid_velocity() {
+    const double infinity = std::numeric_limits<double>::infinity();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    const bool infX_zeroY = reject_invalid_velocity({infinity, 0.0});
+    const bool zeroX_infY = reject_invalid_velocity({0.0, infinity});
+    const bool NaNX_zeroY = reject_invalid_velocity({nan, 0.0});
+    const bool zeroX_NaNY = reject_invalid_velocity({0.0, nan});
+
+    return infX_zeroY && zeroX_infY && NaNX_zeroY && zeroX_NaNY;
+}
+
+
+bool reject_invalid_velocity(Vector2 velocity) {
+    std::vector<Body> body{
+        {1000.0, {0.0, 0.0}, velocity}
+    };
+
+    const double dt = 1.0;
+
+    try {
+        step_euler(body, dt);
+    } catch (const std::invalid_argument&) {
+        return true;
+    } catch (...) {
+        return false;
+    }
+
+    return false;
+}
